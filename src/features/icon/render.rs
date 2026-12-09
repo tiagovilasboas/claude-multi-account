@@ -14,10 +14,11 @@ use image::{imageops, Rgba, RgbaImage};
 use crate::account::Color;
 
 const SIZE: u32 = 1024;
-/// Luminance (0-1) below which a pixel is background (the shade) and above which it
-/// fades into the mark: Claude's orange sits well below, its white star well above.
-const MARK_FROM: f32 = 0.55;
-const MARK_SPAN: f32 = 0.4;
+/// Whiteness (the lowest RGB channel, 0-1) where a pixel starts to fade into the mark, and
+/// the span over which it does. Claude's white star sits above it; the orange plate and its
+/// glass rim, however light, keep a low blue channel and stay plate.
+const MARK_FROM: f32 = 0.75;
+const MARK_SPAN: f32 = 0.2;
 
 pub fn render_tinted(claude_app: &Path, color: Color) -> Result<RgbaImage> {
     // Prefer the icon as macOS draws it (glass rim, light, depth); fall back to the bundle's .icns.
@@ -78,6 +79,10 @@ fn load_largest(path: &Path) -> Result<RgbaImage> {
 ///
 /// Depth survives: each pixel keeps its offset from the plate's average brightness, so the
 /// original's top-to-bottom light, rim and drop shadow carry over to the new shade.
+/// Recolour the plate in the shade and the star in the mark colour, keeping macOS's light.
+/// Light above the plate (the glass rim, the top highlight) is laid on as a screen of white,
+/// and shade below it (the lower edge, the drop shadow) as a multiply, as the glass does.
+/// Measured against Apple's own dark icons (Terminal), the rim then matches theirs.
 pub fn tint(img: &mut RgbaImage, color: Color) {
     let shade = color.rgb().map(|c| c as f32 / 255.0);
     let mark = color.mark_rgb().map(|c| c as f32 / 255.0);
@@ -87,11 +92,20 @@ pub fn tint(img: &mut RgbaImage, color: Color) {
             continue;
         }
         let l = luma(px);
-        let t = ((l - MARK_FROM) / MARK_SPAN).clamp(0.0, 1.0);
+        let t = ((whiteness(px) - MARK_FROM) / MARK_SPAN).clamp(0.0, 1.0);
         for i in 0..3 {
-            let base = (shade[i] + (l - plate)).clamp(0.0, 1.0);
+            let base = if l >= plate {
+                let light = if plate < 1.0 {
+                    (l - plate) / (1.0 - plate)
+                } else {
+                    0.0
+                };
+                shade[i] + (1.0 - shade[i]) * light
+            } else {
+                shade[i] * l / plate
+            };
             let c = base + (mark[i] - base) * t;
-            px[i] = (c * 255.0).round() as u8;
+            px[i] = (c.clamp(0.0, 1.0) * 255.0).round() as u8;
         }
     }
 }
@@ -100,13 +114,15 @@ fn luma(px: &Rgba<u8>) -> f32 {
     (0.2126 * px[0] as f32 + 0.7152 * px[1] as f32 + 0.0722 * px[2] as f32) / 255.0
 }
 
-/// Average brightness of the plate: opaque pixels darker than the mark ramp.
+fn whiteness(px: &Rgba<u8>) -> f32 {
+    px[0].min(px[1]).min(px[2]) as f32 / 255.0
+}
+
 fn plate_luma(img: &RgbaImage) -> f32 {
     let (sum, n) = img
         .pixels()
-        .filter(|p| p[3] == 255)
+        .filter(|p| p[3] == 255 && whiteness(p) < MARK_FROM)
         .map(luma)
-        .filter(|&l| l < MARK_FROM)
         .fold((0.0, 0u32), |(s, n), l| (s + l, n + 1));
     if n == 0 {
         0.0
@@ -165,6 +181,25 @@ mod tests {
             "drop shadow stays darker than the shade"
         );
         assert_eq!(shadow[3], 60);
+    }
+
+    #[test]
+    fn glass_rim_stays_plate_and_lightens_like_apple() {
+        // Claude's plate and its light-orange glass rim, as macOS 26 renders them.
+        let mut img = RgbaImage::from_pixel(2, 1, Rgba([233, 104, 66, 255]));
+        img.put_pixel(1, 0, Rgba([255, 181, 157, 255]));
+        tint(&mut img, Color::Graphite);
+        let (plate, rim) = (img.get_pixel(0, 0), img.get_pixel(1, 0));
+        let rim_luma = luma(rim);
+        assert!(
+            rim_luma > luma(plate) + 0.2,
+            "the rim stays lighter: {rim:?}"
+        );
+        // Apple's Terminal rim peaks at 0.61; the old tint pushed it to white (0.73+).
+        assert!(
+            rim_luma < 0.66,
+            "the rim does not turn into the mark: {rim_luma}"
+        );
     }
 
     #[test]
