@@ -4,6 +4,13 @@
 
 **English** · [Português](README.pt-BR.md)
 
+<picture>
+  <source media="(prefers-color-scheme: dark) and (max-width: 600px)" srcset="docs/art/cover/cover-phone-dark.webp">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/art/cover/cover-dark.webp">
+  <source media="(max-width: 600px)" srcset="docs/art/cover/cover-phone-light.webp">
+  <img src="docs/art/cover/cover-light.webp" width="1280" alt="Burin-style engraving: a steel rail like a Dock holds metal tiles shaped like app icons. The first tile is clay orange, the original; the next ones step from dark graphite to near white. A robotic hand slides a new blank tile onto the rail while fine orange lines arc from the original to it, copying it.">
+</picture>
+
 **Run several Claude accounts side by side on one Mac: Claude Desktop and Claude Code, each account with its own sign-in and its own Dock icon.**
 
 One small Rust binary (`cma`). No Node, no Electron of its own, no background process. It opens the real Claude app, so Claude runs exactly as fast as it always does.

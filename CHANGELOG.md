@@ -5,6 +5,7 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 ## [Unreleased]
 
 ### Added
+- README cover: a burin-style engraving, themed for light and dark pages and cut for phones (`docs/art/cover`).
 - `cma add`, `open`, `code`, `list`, `remove`, `shell-init`.
 - Per-account APFS clone of Claude.app with its icon recoloured in a graphite-to-white shade as a Finder custom icon, so the running window shows the account in the Dock and Cmd-Tab. The clone refreshes when Claude.app updates.
 - Per-account Claude Code config (`CLAUDE_CONFIG_DIR`) with the shared setup linked from `~/.claude`.
