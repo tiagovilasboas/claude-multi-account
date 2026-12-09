@@ -1,0 +1,39 @@
+name: release
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin,x86_64-apple-darwin
+          components: rustfmt, clippy
+      - name: Check the tag matches Cargo.toml
+        run: |
+          want="v$(cargo metadata --no-deps --format-version 1 | python3 -c 'import json,sys; print(json.load(sys.stdin)["packages"][0]["version"])')"
+          test "$want" = "$GITHUB_REF_NAME" || { echo "tag $GITHUB_REF_NAME != Cargo.toml $want"; exit 1; }
+      - run: make check
+      - name: Build a universal binary
+        run: |
+          cargo build --release --locked --target aarch64-apple-darwin
+          cargo build --release --locked --target x86_64-apple-darwin
+          mkdir -p dist/cma-${GITHUB_REF_NAME}-macos-universal
+          lipo -create -output dist/cma-${GITHUB_REF_NAME}-macos-universal/cma \
+            target/aarch64-apple-darwin/release/cma target/x86_64-apple-darwin/release/cma
+          codesign --force --sign - dist/cma-${GITHUB_REF_NAME}-macos-universal/cma
+          cp LICENSE README.md dist/cma-${GITHUB_REF_NAME}-macos-universal/
+          tar -C dist -czf dist/cma-${GITHUB_REF_NAME}-macos-universal.tar.gz cma-${GITHUB_REF_NAME}-macos-universal
+          (cd dist && shasum -a 256 cma-${GITHUB_REF_NAME}-macos-universal.tar.gz > cma-${GITHUB_REF_NAME}-macos-universal.tar.gz.sha256)
+          lipo -info dist/cma-${GITHUB_REF_NAME}-macos-universal/cma
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          notes="$(awk -v v="${GITHUB_REF_NAME#v}" '$0 ~ "^## \\[" v "\\]" {f=1; next} f && /^(## )?\[/ {exit} f' CHANGELOG.md)"
+          gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --notes "$notes" \
+            dist/cma-${GITHUB_REF_NAME}-macos-universal.tar.gz dist/cma-${GITHUB_REF_NAME}-macos-universal.tar.gz.sha256

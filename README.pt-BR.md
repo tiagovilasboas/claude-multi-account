@@ -56,8 +56,10 @@ Eu uso o Claude com mais de uma conta: o meu plano pessoal e outras de trabalho.
 ## Instalar
 
 ```bash
-cargo install --git https://github.com/tiagovilasboas/claude-multi-account
+brew install tiagovilasboas/tap/claude-multi-account
 ```
+
+Ou pelo código-fonte, com Rust: `cargo install --git https://github.com/tiagovilasboas/claude-multi-account` (e confira se `~/.cargo/bin` está no seu `PATH`).
 
 Precisa de macOS e do Claude Desktop em `/Applications` (ou `~/Applications`). Claude Code é opcional.
 
