@@ -13,7 +13,7 @@ pub use color::Color;
 pub use layout::Layout;
 pub use name::AccountName;
 
-/// One Claude account: its own Desktop sign-in, its own Claude Code sign-in, one badge colour.
+/// One Claude account: its own Desktop sign-in, its own Claude Code sign-in, one icon shade.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Account {
     pub name: AccountName,

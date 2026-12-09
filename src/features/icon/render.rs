@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Tiago Vilas Boas.
 // SPDX-License-Identifier: MIT
 
-//! Load Claude.app's icon and draw the account badge on it.
+//! Load Claude.app's icon and recolour it in the account's shade.
 
 use std::fs::File;
 use std::io::BufReader;
@@ -9,16 +9,17 @@ use std::path::Path;
 use std::process::Command;
 
 use anyhow::{anyhow, bail, Context, Result};
-use image::{imageops, Rgba, RgbaImage};
+use image::{imageops, RgbaImage};
 
 use crate::account::Color;
 
 const SIZE: u32 = 1024;
-const CENTRE: f32 = 776.0;
-const OUTER: f32 = 210.0;
-const INNER: f32 = 188.0;
+/// Luminance (0-1) below which a pixel is background (the shade) and above which it
+/// fades into the mark: Claude's orange sits well below, its white star well above.
+const MARK_FROM: f32 = 0.55;
+const MARK_SPAN: f32 = 0.4;
 
-pub fn render_badged(claude_app: &Path, color: Color) -> Result<RgbaImage> {
+pub fn render_tinted(claude_app: &Path, color: Color) -> Result<RgbaImage> {
     let icns_path = icon_path(claude_app)?;
     let base = load_largest(&icns_path)?;
     let mut img = if base.dimensions() == (SIZE, SIZE) {
@@ -26,7 +27,7 @@ pub fn render_badged(claude_app: &Path, color: Color) -> Result<RgbaImage> {
     } else {
         imageops::resize(&base, SIZE, SIZE, imageops::FilterType::Lanczos3)
     };
-    draw_badge(&mut img, color);
+    tint(&mut img, color);
     Ok(img)
 }
 
@@ -69,69 +70,61 @@ fn load_largest(path: &Path) -> Result<RgbaImage> {
     Err(anyhow!("no readable image in {}", path.display()))
 }
 
-/// Draw a contrasting ring and a filled `color` disc in the lower-right, anti-aliased.
-pub fn draw_badge(img: &mut RgbaImage, color: Color) {
-    let [r, g, b] = color.rgb();
-    let (w, h) = img.dimensions();
-    let scale = w.min(h) as f32 / SIZE as f32;
-    let (cx, cy) = (CENTRE * scale, CENTRE * scale);
-    let (outer, inner) = (OUTER * scale, INNER * scale);
-    let x0 = (cx - outer - 2.0).max(0.0) as u32;
-    let y0 = (cy - outer - 2.0).max(0.0) as u32;
-    let x1 = ((cx + outer + 2.0) as u32).min(w);
-    let y1 = ((cy + outer + 2.0) as u32).min(h);
-    for y in y0..y1 {
-        for x in x0..x1 {
-            let d = ((x as f32 + 0.5 - cx).powi(2) + (y as f32 + 0.5 - cy).powi(2)).sqrt();
-            let outer_cov = (outer + 0.5 - d).clamp(0.0, 1.0);
-            if outer_cov <= 0.0 {
-                continue;
-            }
-            let inner_cov = (inner + 0.5 - d).clamp(0.0, 1.0);
-            let px = img.get_pixel_mut(x, y);
-            blend(px, color.ring_rgb(), outer_cov);
-            blend(px, [r, g, b], inner_cov);
+/// Recolour every pixel: dark areas take the shade, bright areas (the star) take
+/// `color.mark_rgb()`, with a smooth ramp between so edges stay anti-aliased. Alpha is kept.
+pub fn tint(img: &mut RgbaImage, color: Color) {
+    let shade = color.rgb();
+    let mark = color.mark_rgb();
+    for px in img.pixels_mut() {
+        if px[3] == 0 {
+            continue;
+        }
+        let luma = (0.2126 * px[0] as f32 + 0.7152 * px[1] as f32 + 0.0722 * px[2] as f32) / 255.0;
+        let t = ((luma - MARK_FROM) / MARK_SPAN).clamp(0.0, 1.0);
+        for i in 0..3 {
+            let c = shade[i] as f32 + (mark[i] as f32 - shade[i] as f32) * t;
+            px[i] = c.round() as u8;
         }
     }
-}
-
-/// Source-over blend of an opaque `rgb` at `cov` coverage.
-fn blend(px: &mut Rgba<u8>, rgb: [u8; 3], cov: f32) {
-    if cov <= 0.0 {
-        return;
-    }
-    let dst_a = px[3] as f32 / 255.0;
-    let out_a = cov + dst_a * (1.0 - cov);
-    for i in 0..3 {
-        let c = rgb[i] as f32 * cov + px[i] as f32 * dst_a * (1.0 - cov);
-        px[i] = (c / out_a).round().clamp(0.0, 255.0) as u8;
-    }
-    px[3] = (out_a * 255.0).round().clamp(0.0, 255.0) as u8;
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use image::Rgba;
 
-    fn blank() -> RgbaImage {
-        RgbaImage::from_pixel(SIZE, SIZE, Rgba([10, 20, 30, 255]))
+    fn one(px: [u8; 4], color: Color) -> Rgba<u8> {
+        let mut img = RgbaImage::from_pixel(1, 1, Rgba(px));
+        tint(&mut img, color);
+        *img.get_pixel(0, 0)
     }
 
     #[test]
-    fn badge_centre_has_the_colour_and_corner_is_untouched() {
-        let mut img = blank();
-        draw_badge(&mut img, Color::Steel);
-        let [r, g, b] = Color::Steel.rgb();
-        assert_eq!(*img.get_pixel(776, 776), Rgba([r, g, b, 255]));
-        assert_eq!(*img.get_pixel(0, 0), Rgba([10, 20, 30, 255]));
+    fn claude_orange_becomes_the_shade() {
+        let [r, g, b] = Color::Graphite.rgb();
+        assert_eq!(
+            one([0xD9, 0x77, 0x57, 255], Color::Graphite),
+            Rgba([r, g, b, 255])
+        );
     }
 
     #[test]
-    fn ring_is_white_on_a_dark_shade() {
-        let mut img = blank();
-        draw_badge(&mut img, Color::Graphite);
-        // radius 199 from the centre: between inner 188 and outer 210
-        assert_eq!(*img.get_pixel(776 + 199, 776), Rgba([255, 255, 255, 255]));
+    fn white_star_becomes_the_mark() {
+        assert_eq!(
+            one([255, 255, 255, 255], Color::Graphite),
+            Rgba([255, 255, 255, 255])
+        );
+        let [r, g, b] = Color::White.mark_rgb();
+        assert_eq!(
+            one([255, 255, 255, 255], Color::White),
+            Rgba([r, g, b, 255])
+        );
+    }
+
+    #[test]
+    fn transparency_is_kept() {
+        assert_eq!(one([1, 2, 3, 0], Color::Slate), Rgba([1, 2, 3, 0]));
+        assert_eq!(one([255, 255, 255, 128], Color::Slate)[3], 128);
     }
 
     #[test]
@@ -140,7 +133,7 @@ mod tests {
         if !app.exists() {
             return;
         }
-        let img = render_badged(app, Color::Slate).unwrap();
+        let img = render_tinted(app, Color::Slate).unwrap();
         assert_eq!(img.dimensions(), (SIZE, SIZE));
     }
 }

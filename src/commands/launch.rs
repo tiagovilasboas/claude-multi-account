@@ -25,8 +25,8 @@ pub fn refresh_clone(layout: &Layout, account: &Account, force_icon: bool) -> Re
     let clone = layout.clone_app(&account.name);
     let outcome = desktop::sync_clone(&source, &clone)?;
     if force_icon || outcome != desktop::SyncOutcome::UpToDate {
-        let badged = icon::render_badged(&source, account.color)?;
-        icon::apply(&clone, &badged)?;
+        let tinted = icon::render_tinted(&source, account.color)?;
+        icon::apply(&clone, &tinted)?;
     }
     Ok(())
 }

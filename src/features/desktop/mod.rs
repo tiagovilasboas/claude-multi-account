@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 //! Claude Desktop per account: an APFS clone of Claude.app (so the running window
-//! shows the account's badged icon in the Dock and Cmd-Tab), its own
+//! shows the account's tinted icon in the Dock and Cmd-Tab), its own
 //! `--user-data-dir`, and a launcher app to pin in the Dock.
 //!
 //! CONTRACT (owned by the desktop slice; signatures are fixed, bodies are not).

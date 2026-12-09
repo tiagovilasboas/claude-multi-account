@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Tiago Vilas Boas.
 // SPDX-License-Identifier: MIT
 
-//! The per-account icon: Claude's own icon with a coloured badge, drawn from the
+//! The per-account icon: Claude's own icon recoloured in the account's shade, drawn from the
 //! Claude.app on this Mac (no Anthropic artwork ships with this tool), set on the
 //! clone as a Finder custom icon so the bundle's signed contents stay untouched.
 //!
@@ -17,9 +17,9 @@ use image::RgbaImage;
 
 use crate::account::Color;
 
-/// Claude.app's icon at 1024x1024 with a badge of `color` in the lower-right corner.
-pub fn render_badged(claude_app: &Path, color: Color) -> Result<RgbaImage> {
-    render::render_badged(claude_app, color)
+/// Claude.app's icon at 1024x1024, recoloured: background in `color`, star in its contrasting mark.
+pub fn render_tinted(claude_app: &Path, color: Color) -> Result<RgbaImage> {
+    render::render_tinted(claude_app, color)
 }
 
 /// Set `icon` as the Finder custom icon of the bundle at `bundle` (macOS only).
