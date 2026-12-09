@@ -12,7 +12,7 @@
 //! ~/Applications/Claude <Name>.app             launcher to pin in the Dock
 //! ```
 
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
 use super::AccountName;
 
@@ -33,10 +33,6 @@ impl Layout {
             .filter(|p| p.is_absolute())
             .ok_or_else(|| anyhow::anyhow!("HOME is not set to an absolute path"))?;
         Ok(Self::new(home))
-    }
-
-    pub fn home(&self) -> &Path {
-        &self.home
     }
 
     /// Folder holding every account.

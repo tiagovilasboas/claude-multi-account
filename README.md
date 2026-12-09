@@ -1,0 +1,91 @@
+# claude-multi-account
+
+**Run several Claude accounts side by side on one Mac: Claude Desktop and Claude Code, each account with its own sign-in and its own Dock icon.**
+
+One small Rust binary (`cma`). No Node, no Electron of its own, no background process. It opens the real Claude app, so Claude runs exactly as fast as it always does.
+
+> **Unofficial.** Not affiliated with or endorsed by Anthropic. Use it only with accounts you are entitled to use; it is not a way around usage limits or account sharing rules.
+
+```
+cma add work --color red
+cma add clients --color teal
+```
+
+```
+Dock:      Claude        Claude 🔴 Work      Claude 🟢 Clients
+Terminal:  claude        claude-work         claude-clients
+```
+
+## Why another one
+
+Other tools do part of this. `cma` does it all in one account model:
+
+| | Desktop per account | Running window shows the account's icon | Claude Code per account | One shared setup (skills, agents, CLAUDE.md), separate sign-ins | Install |
+|---|---|---|---|---|---|
+| **claude-multi-account** | ✅ | ✅ | ✅ | ✅ linked from `~/.claude` | one binary |
+| claude-multi-desktop | ✅ | launcher only | one sign-in for all | shared, but one account | brew / npm |
+| claude-multiprofile | ✅ | ✅ | ✅ | copied, drifts | Node 18+ |
+
+- **The icon follows the window.** Each account runs an APFS clone of `Claude.app` (copy-on-write: instant and takes no extra disk) with your badge as a Finder custom icon. The Dock and Cmd-Tab show the badge while the window is open, not only on a launcher. The signed files inside the bundle are not touched, so Gatekeeper still accepts Anthropic's signature.
+- **Updates keep working.** Every launch compares the clone with `/Applications/Claude.app`. When Claude has updated, the clone is cloned again and the badge redrawn.
+- **One account = Desktop + Code.** `cma add work` also gives Claude Code its own config dir (`CLAUDE_CONFIG_DIR`), so `claude-work` signs in separately. Your skills, agents, commands, hooks, plugins, `settings.json` and `CLAUDE.md` are symlinked from `~/.claude`: change them once, every account sees it. Credentials, history and sessions are never shared.
+
+## Install
+
+```bash
+cargo install --git https://github.com/tiagovilasboas/claude-multi-account
+```
+
+Needs macOS and Claude Desktop in `/Applications` (or `~/Applications`). Claude Code is optional.
+
+## Use
+
+```bash
+cma add work --color red     # launcher in ~/Applications, clone, Code config
+cma open work                # opens Claude Desktop for that account: sign in once
+cma code work                # Claude Code on that account: run /login once
+eval "$(cma shell-init)"     # adds claude-work, claude-clients... (put it in ~/.zshrc)
+cma list                     # accounts and which windows are open
+cma remove work              # takes it off the Dock, keeps its sign-ins
+cma remove work --delete-data
+```
+
+Colours: red, orange, yellow, green, teal, blue, purple, pink. Drag `~/Applications/Claude Work.app` to the Dock.
+
+## How it works
+
+```text
+~/.claude-accounts/work/account.toml          name and colour
+~/.claude-accounts/work/Claude Work.app       APFS clone of Claude.app + badge icon
+~/.claude-accounts/work/desktop/              Desktop sign-in and chats (--user-data-dir)
+~/.claude-accounts/work/code/                 Claude Code config (CLAUDE_CONFIG_DIR)
+                       code/skills -> ~/.claude/skills   (and the rest of the shared setup)
+~/Applications/Claude Work.app                launcher: runs `cma launch work`
+```
+
+`cma launch` refreshes the clone if needed, then runs `open -n -a <clone> --args --user-data-dir=<desktop>`. Electron's `--user-data-dir` is what keeps each account's sign-in apart.
+
+Code layout: `src/account` is the domain (names, colours, paths, the folder registry). `src/features/{desktop,code,icon}` each do one thing and depend only on `account`. `src/commands` wires them into the CLI.
+
+## Known limits
+
+- **Sign in with one Claude window open.** Desktop sign-in returns through a `claude://` link; with two windows open, macOS may hand it to the wrong one.
+- **The window title still says "Claude".** It comes from the signed bundle; changing it would break the signature. The badge is how you tell accounts apart.
+- **Pin the launcher, not the clone.** Opening the clone directly starts it without its data folder, on your default account.
+- **MCP servers are per account.** Claude Code keeps them in `.claude.json`, which carries account state, so `cma` does not share it.
+- `CLAUDE_CONFIG_DIR` and `--user-data-dir` work today but are not documented by Anthropic as multi-account features; a Claude update could change them.
+
+## Develop
+
+```bash
+make hooks   # once: lefthook runs fmt + clippy on commit, `make check` on push
+make check   # fmt, clippy -D warnings, tests: the same gate as CI
+```
+
+## Credits
+
+Ideas from [claude-multi-desktop](https://github.com/jackson-cmd/claude-multi-desktop), [claude-multiprofile](https://github.com/jmdarre-v/claude-multiprofile) and [duplex](https://github.com/bnimit/duplex), all MIT. No code was copied.
+
+## License
+
+MIT © Tiago Vilas Boas

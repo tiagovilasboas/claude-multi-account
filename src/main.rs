@@ -2,11 +2,16 @@
 // SPDX-License-Identifier: MIT
 
 //! cma: run several Claude accounts side by side on macOS. Unofficial; not affiliated with Anthropic.
-#![allow(dead_code)] // skeleton: features land in their own slices
 
 mod account;
+mod commands;
 mod features;
 
+use clap::Parser;
+
 fn main() {
-    println!("cma {}", env!("CARGO_PKG_VERSION"));
+    if let Err(err) = commands::run(commands::Cli::parse()) {
+        eprintln!("cma: {err:#}");
+        std::process::exit(1);
+    }
 }

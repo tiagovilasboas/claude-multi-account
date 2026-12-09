@@ -13,6 +13,10 @@ use anyhow::Result;
 
 use crate::account::{Account, Layout};
 
+mod bundle;
+mod launcher;
+mod process;
+
 /// What `sync_clone` did. `Created` and `Updated` mean the icon must be applied again.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SyncOutcome {
@@ -23,36 +27,30 @@ pub enum SyncOutcome {
 
 /// First installed Claude.app among `layout.claude_app_candidates()`.
 pub fn find_claude_app(layout: &Layout) -> Option<PathBuf> {
-    let _ = layout;
-    todo!("desktop slice")
+    bundle::find_claude_app(layout)
 }
 
 /// Make `clone` an up-to-date APFS clone of `source` (copy-on-write, no extra disk).
 pub fn sync_clone(source: &Path, clone: &Path) -> Result<SyncOutcome> {
-    let _ = (source, clone);
-    todo!("desktop slice")
+    bundle::sync_clone(source, clone)
 }
 
 /// Write the launcher bundle that runs `<cma_bin> launch <name>`.
 pub fn write_launcher(launcher: &Path, account: &Account, cma_bin: &Path) -> Result<()> {
-    let _ = (launcher, account, cma_bin);
-    todo!("desktop slice")
+    launcher::write_bundle(launcher, account, cma_bin)
 }
 
 /// Remove a launcher this tool wrote; refuse anything else.
 pub fn remove_launcher(launcher: &Path) -> Result<()> {
-    let _ = launcher;
-    todo!("desktop slice")
+    launcher::remove_bundle(launcher)
 }
 
 /// Start a new instance of `clone` with `--user-data-dir=<data_dir>`.
 pub fn spawn(clone: &Path, data_dir: &Path) -> Result<()> {
-    let _ = (clone, data_dir);
-    todo!("desktop slice")
+    process::spawn(clone, data_dir)
 }
 
 /// True when a Claude main process runs with this `--user-data-dir`.
 pub fn is_running(data_dir: &Path) -> bool {
-    let _ = data_dir;
-    todo!("desktop slice")
+    process::is_running(data_dir)
 }

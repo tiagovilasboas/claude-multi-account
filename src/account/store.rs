@@ -38,10 +38,6 @@ pub fn load(layout: &Layout, name: &AccountName) -> Result<Account> {
     })
 }
 
-pub fn exists(layout: &Layout, name: &AccountName) -> bool {
-    layout.meta_file(name).is_file()
-}
-
 /// Every account, sorted by name. Folders with a bad name or no metadata are skipped.
 pub fn list(layout: &Layout) -> Result<Vec<Account>> {
     let Ok(entries) = fs::read_dir(layout.root()) else {
@@ -98,7 +94,7 @@ mod tests {
         assert_eq!(load(&layout, &work.name).unwrap(), work);
 
         delete(&layout, &work.name).unwrap();
-        assert!(!exists(&layout, &work.name));
+        assert!(!layout.meta_file(&work.name).exists());
         assert!(load(&layout, &work.name).is_err());
     }
 

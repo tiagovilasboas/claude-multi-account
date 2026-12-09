@@ -7,6 +7,9 @@
 //!
 //! CONTRACT (owned by the icon slice; signatures are fixed, bodies are not).
 
+mod apply;
+mod render;
+
 use std::path::Path;
 
 use anyhow::Result;
@@ -16,12 +19,10 @@ use crate::account::Color;
 
 /// Claude.app's icon at 1024x1024 with a badge of `color` in the lower-right corner.
 pub fn render_badged(claude_app: &Path, color: Color) -> Result<RgbaImage> {
-    let _ = (claude_app, color);
-    todo!("icon slice")
+    render::render_badged(claude_app, color)
 }
 
 /// Set `icon` as the Finder custom icon of the bundle at `bundle` (macOS only).
 pub fn apply(bundle: &Path, icon: &RgbaImage) -> Result<()> {
-    let _ = (bundle, icon);
-    todo!("icon slice")
+    apply::apply(bundle, icon)
 }

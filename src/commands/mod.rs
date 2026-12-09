@@ -1,0 +1,90 @@
+// Copyright (c) 2026 Tiago Vilas Boas.
+// SPDX-License-Identifier: MIT
+
+//! The command line: parses arguments and routes each command to its own file.
+
+mod add;
+mod code;
+mod launch;
+mod list;
+mod remove;
+
+use std::ffi::OsString;
+use std::path::PathBuf;
+
+use anyhow::{Context, Result};
+use clap::{Parser, Subcommand};
+
+use crate::account::{AccountName, Color, Layout};
+
+#[derive(Parser)]
+#[command(
+    name = "cma",
+    version,
+    about = "Run several Claude accounts side by side on macOS: Claude Desktop and Claude Code, one Dock icon per account.",
+    after_help = "Unofficial; not affiliated with Anthropic. Use it only with accounts you are entitled to use."
+)]
+pub struct Cli {
+    #[command(subcommand)]
+    command: Command,
+}
+
+#[derive(Subcommand)]
+enum Command {
+    /// Create an account (or repair its launcher): Desktop app with its own icon, plus a Claude Code config
+    Add {
+        name: AccountName,
+        /// Badge colour: red, orange, yellow, green, teal, blue, purple, pink
+        #[arg(long)]
+        color: Option<Color>,
+    },
+    /// Show every account and whether its Desktop window is open
+    #[command(alias = "ls")]
+    List,
+    /// Open the account's Claude Desktop window
+    Open { name: AccountName },
+    /// Run Claude Code signed in to this account: cma code work -- [claude args]
+    Code {
+        name: AccountName,
+        #[arg(last = true)]
+        args: Vec<OsString>,
+    },
+    /// Print shell aliases (claude-<name>) for every account: eval "$(cma shell-init)"
+    ShellInit,
+    /// Remove the account's launcher and app clone; keep its sign-ins unless --delete-data
+    #[command(alias = "rm")]
+    Remove {
+        name: AccountName,
+        /// Also delete the account's sign-ins, chats and Claude Code config
+        #[arg(long)]
+        delete_data: bool,
+        /// Do not ask before deleting data
+        #[arg(long, short)]
+        yes: bool,
+    },
+    /// Used by the Dock launcher: refresh the clone if Claude updated, then open it
+    #[command(hide = true)]
+    Launch { name: AccountName },
+}
+
+pub fn run(cli: Cli) -> Result<()> {
+    let layout = Layout::for_current_user()?;
+    match cli.command {
+        Command::Add { name, color } => add::run(&layout, &name, color, &self_path()?),
+        Command::List => list::run(&layout),
+        Command::Open { name } | Command::Launch { name } => launch::run(&layout, &name),
+        Command::Code { name, args } => code::run(&layout, &name, &args),
+        Command::ShellInit => code::shell_init(&layout, &self_path()?),
+        Command::Remove {
+            name,
+            delete_data,
+            yes,
+        } => remove::run(&layout, &name, delete_data, yes),
+    }
+}
+
+/// Absolute path of this binary, written into launchers and shell aliases.
+fn self_path() -> Result<PathBuf> {
+    let exe = std::env::current_exe().context("finding the cma binary")?;
+    Ok(exe.canonicalize().unwrap_or(exe))
+}
