@@ -10,7 +10,7 @@ mod list;
 mod remove;
 
 use std::ffi::OsString;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result};
 use clap::{Parser, Subcommand};
@@ -86,5 +86,34 @@ pub fn run(cli: Cli) -> Result<()> {
 /// Absolute path of this binary, written into launchers and shell aliases.
 fn self_path() -> Result<PathBuf> {
     let exe = std::env::current_exe().context("finding the cma binary")?;
-    Ok(exe.canonicalize().unwrap_or(exe))
+    let real = exe.canonicalize().unwrap_or(exe);
+    Ok(stable_path(&real).filter(|p| p.exists()).unwrap_or(real))
+}
+
+/// A Homebrew install lives in `<prefix>/Cellar/<formula>/<version>/bin/cma`, a path that
+/// changes on every `brew upgrade`; `<prefix>/bin/cma` is the link that keeps working.
+fn stable_path(real: &Path) -> Option<PathBuf> {
+    let parts: Vec<_> = real.components().collect();
+    let cellar = parts.iter().rposition(|c| c.as_os_str() == "Cellar")?;
+    let prefix: PathBuf = parts[..cellar].iter().collect();
+    Some(prefix.join("bin").join(real.file_name()?))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn homebrew_cellar_path_maps_to_the_prefix_bin_link() {
+        let real = Path::new("/opt/homebrew/Cellar/claude-multi-account/0.1.0/bin/cma");
+        assert_eq!(
+            stable_path(real),
+            Some(PathBuf::from("/opt/homebrew/bin/cma"))
+        );
+    }
+
+    #[test]
+    fn other_installs_keep_their_path() {
+        assert_eq!(stable_path(Path::new("/Users/x/.cargo/bin/cma")), None);
+    }
 }

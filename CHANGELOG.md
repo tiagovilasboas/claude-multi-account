@@ -4,7 +4,10 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-09
+
 ### Added
+- Homebrew: `brew install tiagovilasboas/tap/claude-multi-account`. Launchers point at `<prefix>/bin/cma`, so they survive `brew upgrade`.
 - The tinted icon starts from Claude's icon as macOS draws it (glass rim, light, shadow) and keeps its shading, so it looks like a standard Mac icon.
 - README cover: a Mac with two accounts open side by side and one Dock icon per account, with a phone cut (`docs/art/cover`).
 - `cma add`, `open`, `code`, `list`, `remove`, `shell-init`.
