@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Claude Desktop or Claude Code itself
+    url: https://support.claude.com
+    about: Problems with Claude, not with cma, go to Anthropic support. cma is unofficial.

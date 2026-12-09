@@ -1,0 +1,18 @@
+name: 💡 Feature request
+description: Suggest something cma should do
+title: "[FEAT]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem does it solve?
+      description: The real situation you hit with several Claude accounts.
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: What would you like cma to do?
+    validations:
+      required: true

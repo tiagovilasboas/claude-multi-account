@@ -1,0 +1,63 @@
+# claude-multi-account
+
+[![ci](https://github.com/tiagovilasboas/claude-multi-account/actions/workflows/ci.yml/badge.svg)](https://github.com/tiagovilasboas/claude-multi-account/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE) ![macOS](https://img.shields.io/badge/platform-macOS-lightgrey)
+
+[English](README.md) · **Português**
+
+**Várias contas do Claude lado a lado no mesmo Mac: Claude Desktop e Claude Code, cada conta com login próprio e ícone próprio no Dock.**
+
+Um binário Rust pequeno (`cma`). Sem Node, sem Electron próprio, sem processo em segundo plano. Ele abre o app Claude de verdade, então o Claude roda tão rápido quanto sempre.
+
+> **Não oficial.** Sem vínculo com a Anthropic. Use só com contas que você tem direito de usar; não é forma de contornar limites de uso nem regras de compartilhamento de conta.
+
+```bash
+cma add work --color red
+cma add clientes --color teal
+```
+
+```
+Dock:      Claude        Claude 🔴 Work      Claude 🟢 Clientes
+Terminal:  claude        claude-work         claude-clientes
+```
+
+## O que ele faz diferente
+
+- **O ícone acompanha a janela.** Cada conta roda um clone APFS do `Claude.app` (cópia instantânea que não ocupa disco extra) com o seu selo como ícone personalizado do Finder. O Dock e o Cmd-Tab mostram o selo com a janela aberta, não só num atalho. Os arquivos assinados do app não são tocados, então o macOS segue aceitando a assinatura da Anthropic.
+- **Atualizações continuam funcionando.** A cada abertura o clone é comparado com `/Applications/Claude.app`; se o Claude atualizou, o clone é refeito e o selo redesenhado.
+- **Uma conta = Desktop + Code.** `cma add work` também dá ao Claude Code uma pasta de config própria (`CLAUDE_CONFIG_DIR`), então `claude-work` tem login separado. Skills, agents, commands, hooks, plugins, `settings.json` e `CLAUDE.md` vêm do seu `~/.claude` por link: muda uma vez, toda conta vê. Credenciais, histórico e sessões nunca são compartilhados.
+
+## Instalar
+
+```bash
+cargo install --git https://github.com/tiagovilasboas/claude-multi-account
+```
+
+Precisa de macOS e do Claude Desktop em `/Applications` (ou `~/Applications`). Claude Code é opcional.
+
+## Usar
+
+```bash
+cma add work --color red     # launcher em ~/Applications, clone e config do Code
+cma open work                # abre o Claude Desktop dessa conta: faça login uma vez
+cma code work                # Claude Code nessa conta: rode /login uma vez
+eval "$(cma shell-init)"     # cria claude-work, claude-clientes... (coloque no ~/.zshrc)
+cma list                     # contas e quais janelas estão abertas
+cma remove work              # tira do Dock, mantém os logins
+cma remove work --delete-data
+```
+
+Cores: red, orange, yellow, green, teal, blue, purple, pink. Arraste `~/Applications/Claude Work.app` para o Dock.
+
+## Limites conhecidos
+
+- **Faça login com só uma janela do Claude aberta.** O login volta por um link `claude://`; com duas janelas, o macOS pode entregar para a errada.
+- **O título da janela continua "Claude".** Ele vem do bundle assinado; mudar quebraria a assinatura. O selo é o que diferencia as contas.
+- **Fixe o launcher no Dock, não o clone.** Abrir o clone direto inicia sem a pasta de dados da conta.
+- **Servidores MCP são por conta.** O Claude Code guarda isso no `.claude.json`, junto com dados da conta, então o `cma` não compartilha.
+- `CLAUDE_CONFIG_DIR` e `--user-data-dir` funcionam hoje, mas a Anthropic não os documenta como recurso de várias contas; uma atualização do Claude pode mudar isso.
+
+Detalhes de funcionamento, desenvolvimento e créditos: [README em inglês](README.md).
+
+## Licença
+
+MIT © Tiago Vilas Boas

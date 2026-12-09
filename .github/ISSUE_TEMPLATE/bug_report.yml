@@ -1,0 +1,33 @@
+name: 🐛 Bug report
+description: Something in cma does not work as described
+title: "[BUG]: "
+labels: ["bug", "triage"]
+body:
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: What you ran, what you expected, and what you got.
+    validations:
+      required: true
+  - type: input
+    id: cma-version
+    attributes:
+      label: cma version
+      description: Run `cma --version`.
+      placeholder: cma 0.1.0
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: macOS and Claude versions
+      description: macOS version, Claude Desktop version (Claude → About Claude), and `claude --version` if it is about Claude Code.
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: Output of `cma list` and the failing command
+      description: Remove anything private before pasting. Never paste tokens or the contents of your Claude folders.
+      render: text

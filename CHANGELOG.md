@@ -1,0 +1,10 @@
+# Changelog
+
+All notable changes to this project are documented here. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [SemVer](https://semver.org/).
+
+## [Unreleased]
+
+### Added
+- `cma add`, `open`, `code`, `list`, `remove`, `shell-init`.
+- Per-account APFS clone of Claude.app with a coloured badge as a Finder custom icon, so the running window shows the account in the Dock and Cmd-Tab. The clone refreshes when Claude.app updates.
+- Per-account Claude Code config (`CLAUDE_CONFIG_DIR`) with the shared setup linked from `~/.claude`.

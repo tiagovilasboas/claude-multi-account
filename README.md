@@ -1,5 +1,9 @@
 # claude-multi-account
 
+[![ci](https://github.com/tiagovilasboas/claude-multi-account/actions/workflows/ci.yml/badge.svg)](https://github.com/tiagovilasboas/claude-multi-account/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE) ![macOS](https://img.shields.io/badge/platform-macOS-lightgrey)
+
+**English** · [Português](README.pt-BR.md)
+
 **Run several Claude accounts side by side on one Mac: Claude Desktop and Claude Code, each account with its own sign-in and its own Dock icon.**
 
 One small Rust binary (`cma`). No Node, no Electron of its own, no background process. It opens the real Claude app, so Claude runs exactly as fast as it always does.
