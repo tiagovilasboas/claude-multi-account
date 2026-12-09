@@ -34,7 +34,7 @@ enum Command {
     /// Create an account (or repair its launcher): Desktop app with its own icon, plus a Claude Code config
     Add {
         name: AccountName,
-        /// Badge colour: red, orange, yellow, green, teal, blue, purple, pink
+        /// Badge shade, dark to light: graphite, charcoal, slate, steel, ash, silver, mist, white
         #[arg(long)]
         color: Option<Color>,
     },

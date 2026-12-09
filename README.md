@@ -11,12 +11,12 @@ One small Rust binary (`cma`). No Node, no Electron of its own, no background pr
 > **Unofficial.** Not affiliated with or endorsed by Anthropic. Use it only with accounts you are entitled to use; it is not a way around usage limits or account sharing rules.
 
 ```
-cma add work --color red
-cma add clients --color teal
+cma add work --color graphite
+cma add clients --color silver
 ```
 
 ```
-Dock:      Claude        Claude 🔴 Work      Claude 🟢 Clients
+Dock:      Claude        Claude ⚫ Work      Claude ⚪ Clients
 Terminal:  claude        claude-work         claude-clients
 ```
 
@@ -45,7 +45,7 @@ Needs macOS and Claude Desktop in `/Applications` (or `~/Applications`). Claude 
 ## Use
 
 ```bash
-cma add work --color red     # launcher in ~/Applications, clone, Code config
+cma add work --color graphite     # launcher in ~/Applications, clone, Code config
 cma open work                # opens Claude Desktop for that account: sign in once
 cma code work                # Claude Code on that account: run /login once
 eval "$(cma shell-init)"     # adds claude-work, claude-clients... (put it in ~/.zshrc)
@@ -54,7 +54,7 @@ cma remove work              # takes it off the Dock, keeps its sign-ins
 cma remove work --delete-data
 ```
 
-Colours: red, orange, yellow, green, teal, blue, purple, pink. Drag `~/Applications/Claude Work.app` to the Dock.
+Shades, dark to light: graphite, charcoal, slate, steel, ash, silver, mist, white. Drag `~/Applications/Claude Work.app` to the Dock.
 
 ## How it works
 

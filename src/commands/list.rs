@@ -11,7 +11,7 @@ use crate::features::desktop;
 pub fn run(layout: &Layout) -> Result<()> {
     let accounts = store::list(layout)?;
     if accounts.is_empty() {
-        println!("No accounts yet. Create one: cma add work --color red");
+        println!("No accounts yet. Create one: cma add work --color graphite");
         return Ok(());
     }
     println!(

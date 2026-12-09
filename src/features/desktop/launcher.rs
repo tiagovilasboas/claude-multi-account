@@ -127,7 +127,7 @@ mod tests {
     fn account(name: &str) -> Account {
         Account {
             name: name.parse::<AccountName>().unwrap(),
-            color: Color::Red,
+            color: Color::Graphite,
         }
     }
 

@@ -75,11 +75,11 @@ mod tests {
         let layout = Layout::new(tmp.path());
         let work = Account {
             name: "work".parse().unwrap(),
-            color: Color::Red,
+            color: Color::Graphite,
         };
         let home = Account {
             name: "home".parse().unwrap(),
-            color: Color::Blue,
+            color: Color::Silver,
         };
         save(&layout, &work).unwrap();
         save(&layout, &home).unwrap();
