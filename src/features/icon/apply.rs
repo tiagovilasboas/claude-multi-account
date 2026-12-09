@@ -9,6 +9,9 @@ use anyhow::Result;
 use image::RgbaImage;
 
 #[cfg(target_os = "macos")]
+const ATTEMPTS: usize = 3;
+
+#[cfg(target_os = "macos")]
 pub fn apply(bundle: &Path, icon: &RgbaImage) -> Result<()> {
     use anyhow::{anyhow, Context};
     use image::ImageEncoder;
@@ -30,11 +33,15 @@ pub fn apply(bundle: &Path, icon: &RgbaImage) -> Result<()> {
     let image = NSImage::initWithData(NSImage::alloc(), &data)
         .ok_or_else(|| anyhow!("macOS could not decode the icon image"))?;
     let path = NSString::from_str(&bundle.to_string_lossy());
-    let ok = NSWorkspace::sharedWorkspace().setIcon_forFile_options(
-        Some(&image),
-        &path,
-        NSWorkspaceIconCreationOptions(0),
-    );
+    // setIcon fails now and then while another thread of this process spawns a
+    // child (seen in parallel tests: about 1 run in 70). It is idempotent, so try again.
+    let ok = (0..ATTEMPTS).any(|_| {
+        NSWorkspace::sharedWorkspace().setIcon_forFile_options(
+            Some(&image),
+            &path,
+            NSWorkspaceIconCreationOptions(0),
+        )
+    });
     if !ok {
         return Err(anyhow!(
             "could not set the custom icon on {}",
