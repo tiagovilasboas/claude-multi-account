@@ -69,7 +69,7 @@ fn load_largest(path: &Path) -> Result<RgbaImage> {
     Err(anyhow!("no readable image in {}", path.display()))
 }
 
-/// Draw a white ring and a filled `color` disc in the lower-right, anti-aliased.
+/// Draw a contrasting ring and a filled `color` disc in the lower-right, anti-aliased.
 pub fn draw_badge(img: &mut RgbaImage, color: Color) {
     let [r, g, b] = color.rgb();
     let (w, h) = img.dimensions();
@@ -89,7 +89,7 @@ pub fn draw_badge(img: &mut RgbaImage, color: Color) {
             }
             let inner_cov = (inner + 0.5 - d).clamp(0.0, 1.0);
             let px = img.get_pixel_mut(x, y);
-            blend(px, [255, 255, 255], outer_cov);
+            blend(px, color.ring_rgb(), outer_cov);
             blend(px, [r, g, b], inner_cov);
         }
     }
@@ -120,16 +120,16 @@ mod tests {
     #[test]
     fn badge_centre_has_the_colour_and_corner_is_untouched() {
         let mut img = blank();
-        draw_badge(&mut img, Color::Blue);
-        let [r, g, b] = Color::Blue.rgb();
+        draw_badge(&mut img, Color::Steel);
+        let [r, g, b] = Color::Steel.rgb();
         assert_eq!(*img.get_pixel(776, 776), Rgba([r, g, b, 255]));
         assert_eq!(*img.get_pixel(0, 0), Rgba([10, 20, 30, 255]));
     }
 
     #[test]
-    fn ring_is_white() {
+    fn ring_is_white_on_a_dark_shade() {
         let mut img = blank();
-        draw_badge(&mut img, Color::Red);
+        draw_badge(&mut img, Color::Graphite);
         // radius 199 from the centre: between inner 188 and outer 210
         assert_eq!(*img.get_pixel(776 + 199, 776), Rgba([255, 255, 255, 255]));
     }
@@ -140,7 +140,7 @@ mod tests {
         if !app.exists() {
             return;
         }
-        let img = render_badged(app, Color::Green).unwrap();
+        let img = render_badged(app, Color::Slate).unwrap();
         assert_eq!(img.dimensions(), (SIZE, SIZE));
     }
 }

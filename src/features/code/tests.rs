@@ -92,11 +92,11 @@ fn shell_init_quotes_binary_path() {
     let accounts = [
         Account {
             name: name("work"),
-            color: Color::Red,
+            color: Color::Graphite,
         },
         Account {
             name: name("home-2"),
-            color: Color::Blue,
+            color: Color::Silver,
         },
     ];
     let out = shell_init(&accounts, Path::new("/opt/it's/cma"));

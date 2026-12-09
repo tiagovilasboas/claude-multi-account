@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Tiago Vilas Boas.
 // SPDX-License-Identifier: MIT
 
-//! Badge colours that tell accounts apart in the Dock and the app switcher.
+//! Badge shades, graphite to white, that tell accounts apart in the Dock and the app switcher.
 
 use std::fmt;
 use std::str::FromStr;
@@ -12,38 +12,50 @@ use serde::{Deserialize, Serialize};
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Color {
-    Red,
-    Orange,
-    Yellow,
-    Green,
-    Teal,
-    Blue,
-    Purple,
-    Pink,
+    Graphite,
+    Charcoal,
+    Slate,
+    Steel,
+    Ash,
+    Silver,
+    Mist,
+    White,
 }
 
 impl Color {
+    /// From darkest to lightest: a graphite-to-white scale.
     pub const ALL: [Color; 8] = [
-        Color::Red,
-        Color::Orange,
-        Color::Yellow,
-        Color::Green,
-        Color::Teal,
-        Color::Blue,
-        Color::Purple,
-        Color::Pink,
+        Color::Graphite,
+        Color::Charcoal,
+        Color::Slate,
+        Color::Steel,
+        Color::Ash,
+        Color::Silver,
+        Color::Mist,
+        Color::White,
     ];
 
     pub fn rgb(self) -> [u8; 3] {
         match self {
-            Color::Red => [0xD2, 0x3F, 0x3F],
-            Color::Orange => [0xE0, 0x7A, 0x1F],
-            Color::Yellow => [0xE5, 0xB8, 0x10],
-            Color::Green => [0x2E, 0x9D, 0x5A],
-            Color::Teal => [0x1F, 0x9A, 0xA8],
-            Color::Blue => [0x2F, 0x6B, 0xE0],
-            Color::Purple => [0x7A, 0x4F, 0xE0],
-            Color::Pink => [0xD9, 0x4F, 0x9A],
+            Color::Graphite => [0x26, 0x28, 0x2C],
+            Color::Charcoal => [0x3D, 0x40, 0x47],
+            Color::Slate => [0x57, 0x5B, 0x64],
+            Color::Steel => [0x7A, 0x7F, 0x89],
+            Color::Ash => [0xA3, 0xA7, 0xAE],
+            Color::Silver => [0xC9, 0xCC, 0xD1],
+            Color::Mist => [0xE6, 0xE7, 0xEA],
+            Color::White => [0xFF, 0xFF, 0xFF],
+        }
+    }
+
+    /// Ring drawn around the badge: white on dark shades, graphite on light ones, so it always shows.
+    pub fn ring_rgb(self) -> [u8; 3] {
+        let [r, g, b] = self.rgb();
+        let luma = 0.2126 * r as f32 + 0.7152 * g as f32 + 0.0722 * b as f32;
+        if luma > 150.0 {
+            Color::Graphite.rgb()
+        } else {
+            [0xFF, 0xFF, 0xFF]
         }
     }
 
@@ -57,14 +69,14 @@ impl Color {
 
     fn as_str(self) -> &'static str {
         match self {
-            Color::Red => "red",
-            Color::Orange => "orange",
-            Color::Yellow => "yellow",
-            Color::Green => "green",
-            Color::Teal => "teal",
-            Color::Blue => "blue",
-            Color::Purple => "purple",
-            Color::Pink => "pink",
+            Color::Graphite => "graphite",
+            Color::Charcoal => "charcoal",
+            Color::Slate => "slate",
+            Color::Steel => "steel",
+            Color::Ash => "ash",
+            Color::Silver => "silver",
+            Color::Mist => "mist",
+            Color::White => "white",
         }
     }
 }
@@ -76,7 +88,7 @@ impl FromStr for Color {
         let wanted = raw.trim().to_ascii_lowercase();
         match Color::ALL.into_iter().find(|c| c.as_str() == wanted) {
             Some(c) => Ok(c),
-            None => bail!("unknown colour '{raw}'; use one of: red, orange, yellow, green, teal, blue, purple, pink"),
+            None => bail!("unknown colour '{raw}'; use one of: graphite, charcoal, slate, steel, ash, silver, mist, white"),
         }
     }
 }
@@ -96,7 +108,13 @@ mod tests {
         for c in Color::ALL {
             assert_eq!(c.to_string().parse::<Color>().unwrap(), c);
         }
-        assert!("magenta".parse::<Color>().is_err());
+        assert!("red".parse::<Color>().is_err());
+    }
+
+    #[test]
+    fn ring_contrasts_with_the_shade() {
+        assert_eq!(Color::Graphite.ring_rgb(), [0xFF, 0xFF, 0xFF]);
+        assert_eq!(Color::White.ring_rgb(), Color::Graphite.rgb());
     }
 
     #[test]
