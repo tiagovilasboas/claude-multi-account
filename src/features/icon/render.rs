@@ -9,7 +9,7 @@ use std::path::Path;
 use std::process::Command;
 
 use anyhow::{anyhow, bail, Context, Result};
-use image::{imageops, RgbaImage};
+use image::{imageops, Rgba, RgbaImage};
 
 use crate::account::Color;
 
@@ -20,8 +20,11 @@ const MARK_FROM: f32 = 0.55;
 const MARK_SPAN: f32 = 0.4;
 
 pub fn render_tinted(claude_app: &Path, color: Color) -> Result<RgbaImage> {
-    let icns_path = icon_path(claude_app)?;
-    let base = load_largest(&icns_path)?;
+    // Prefer the icon as macOS draws it (glass rim, light, depth); fall back to the bundle's .icns.
+    let base = match super::system::rendered_icon(claude_app, SIZE) {
+        Ok(img) => img,
+        Err(_) => load_largest(&icon_path(claude_app)?)?,
+    };
     let mut img = if base.dimensions() == (SIZE, SIZE) {
         base
     } else {
@@ -72,26 +75,49 @@ fn load_largest(path: &Path) -> Result<RgbaImage> {
 
 /// Recolour every pixel: dark areas take the shade, bright areas (the star) take
 /// `color.mark_rgb()`, with a smooth ramp between so edges stay anti-aliased. Alpha is kept.
+///
+/// Depth survives: each pixel keeps its offset from the plate's average brightness, so the
+/// original's top-to-bottom light, rim and drop shadow carry over to the new shade.
 pub fn tint(img: &mut RgbaImage, color: Color) {
-    let shade = color.rgb();
-    let mark = color.mark_rgb();
+    let shade = color.rgb().map(|c| c as f32 / 255.0);
+    let mark = color.mark_rgb().map(|c| c as f32 / 255.0);
+    let plate = plate_luma(img);
     for px in img.pixels_mut() {
         if px[3] == 0 {
             continue;
         }
-        let luma = (0.2126 * px[0] as f32 + 0.7152 * px[1] as f32 + 0.0722 * px[2] as f32) / 255.0;
-        let t = ((luma - MARK_FROM) / MARK_SPAN).clamp(0.0, 1.0);
+        let l = luma(px);
+        let t = ((l - MARK_FROM) / MARK_SPAN).clamp(0.0, 1.0);
         for i in 0..3 {
-            let c = shade[i] as f32 + (mark[i] as f32 - shade[i] as f32) * t;
-            px[i] = c.round() as u8;
+            let base = (shade[i] + (l - plate)).clamp(0.0, 1.0);
+            let c = base + (mark[i] - base) * t;
+            px[i] = (c * 255.0).round() as u8;
         }
+    }
+}
+
+fn luma(px: &Rgba<u8>) -> f32 {
+    (0.2126 * px[0] as f32 + 0.7152 * px[1] as f32 + 0.0722 * px[2] as f32) / 255.0
+}
+
+/// Average brightness of the plate: opaque pixels darker than the mark ramp.
+fn plate_luma(img: &RgbaImage) -> f32 {
+    let (sum, n) = img
+        .pixels()
+        .filter(|p| p[3] == 255)
+        .map(luma)
+        .filter(|&l| l < MARK_FROM)
+        .fold((0.0, 0u32), |(s, n), l| (s + l, n + 1));
+    if n == 0 {
+        0.0
+    } else {
+        sum / n as f32
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use image::Rgba;
 
     fn one(px: [u8; 4], color: Color) -> Rgba<u8> {
         let mut img = RgbaImage::from_pixel(1, 1, Rgba(px));
@@ -100,7 +126,7 @@ mod tests {
     }
 
     #[test]
-    fn claude_orange_becomes_the_shade() {
+    fn plate_average_becomes_the_shade() {
         let [r, g, b] = Color::Graphite.rgb();
         assert_eq!(
             one([0xD9, 0x77, 0x57, 255], Color::Graphite),
@@ -119,6 +145,26 @@ mod tests {
             one([255, 255, 255, 255], Color::White),
             Rgba([r, g, b, 255])
         );
+    }
+
+    #[test]
+    fn shading_is_kept_around_the_shade() {
+        // A plate lit at the top and darker at the bottom, plus a translucent black shadow.
+        let mut img = RgbaImage::from_pixel(3, 1, Rgba([0xE0, 0x80, 0x60, 255]));
+        img.put_pixel(1, 0, Rgba([0xC0, 0x60, 0x40, 255]));
+        img.put_pixel(2, 0, Rgba([0, 0, 0, 60]));
+        tint(&mut img, Color::Silver);
+        let (top, bottom, shadow) = (
+            img.get_pixel(0, 0),
+            img.get_pixel(1, 0),
+            img.get_pixel(2, 0),
+        );
+        assert!(top[0] > bottom[0], "light falls off as in the original");
+        assert!(
+            shadow[0] < Color::Silver.rgb()[0],
+            "drop shadow stays darker than the shade"
+        );
+        assert_eq!(shadow[3], 60);
     }
 
     #[test]
