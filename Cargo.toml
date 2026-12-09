@@ -18,7 +18,7 @@ path = "src/main.rs"
 anyhow = "1"
 clap = { version = "4.6", features = ["derive"] }
 serde = { version = "1", features = ["derive"] }
-toml = "0.9"
+toml = "1.2"
 icns = "0.5"
 image = { version = "0.25", default-features = false, features = ["png"] }
 
