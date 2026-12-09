@@ -27,6 +27,26 @@ Dock:      Claude        Claude ⚫ Work      Claude ⚪ Clients
 Terminal:  claude        claude-work         claude-clients
 ```
 
+## Why I built it
+
+I use Claude with more than one account: my personal plan and others for work. Signing out and in all day, losing the open chats and the Claude Code login each time, was the problem. `cma` keeps each account in its own window, with its own icon, signed in for good.
+
+**Who it is for:** people who keep separate accounts for personal and work, for different clients or companies, or for different plans they already pay for. It does not merge accounts or move usage between them: each account keeps its own plan and its own limits.
+
+### What it covers
+
+- **Claude Desktop per account:** its own window, sign-in and chats, open at the same time as the others.
+- **Claude Code per account:** its own sign-in, through `cma code <name>` or `claude-<name>`.
+- **One icon per account** in the Dock and Cmd-Tab, from graphite to white; your default Claude stays orange.
+- **One setup for every account:** skills, agents, commands, hooks, plugins, `settings.json` and `CLAUDE.md` come from your `~/.claude`.
+- **Claude updates:** each account's copy refreshes itself the next time you open it.
+
+### What it does not do
+
+- It does not merge accounts, pool usage or raise any plan's limits.
+- It does not share or copy sign-ins between accounts, or between people.
+- It does not run on Windows or Linux yet.
+
 ## Why another one
 
 Other tools do part of this. `cma` does it all in one account model:
