@@ -6,7 +6,7 @@
 //!
 //! ```text
 //! ~/.claude-accounts/<name>/account.toml       name and colour
-//! ~/.claude-accounts/<name>/Claude <Name>.app  APFS clone of Claude.app, with the badged icon
+//! ~/.claude-accounts/<name>/Claude <Name>.app  APFS clone of Claude.app, with the tinted icon
 //! ~/.claude-accounts/<name>/desktop/           Claude Desktop data (--user-data-dir)
 //! ~/.claude-accounts/<name>/code/              Claude Code config (CLAUDE_CONFIG_DIR)
 //! ~/Applications/Claude <Name>.app             launcher to pin in the Dock

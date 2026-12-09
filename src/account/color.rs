@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Tiago Vilas Boas.
 // SPDX-License-Identifier: MIT
 
-//! Badge shades, graphite to white, that tell accounts apart in the Dock and the app switcher.
+//! Icon shades, graphite to white, that tell accounts apart in the Dock and the app switcher.
 
 use std::fmt;
 use std::str::FromStr;
@@ -48,8 +48,8 @@ impl Color {
         }
     }
 
-    /// Ring drawn around the badge: white on dark shades, graphite on light ones, so it always shows.
-    pub fn ring_rgb(self) -> [u8; 3] {
+    /// The star drawn on this shade: white on dark shades, graphite on light ones, so it always shows.
+    pub fn mark_rgb(self) -> [u8; 3] {
         let [r, g, b] = self.rgb();
         let luma = 0.2126 * r as f32 + 0.7152 * g as f32 + 0.0722 * b as f32;
         if luma > 150.0 {
@@ -112,9 +112,9 @@ mod tests {
     }
 
     #[test]
-    fn ring_contrasts_with_the_shade() {
-        assert_eq!(Color::Graphite.ring_rgb(), [0xFF, 0xFF, 0xFF]);
-        assert_eq!(Color::White.ring_rgb(), Color::Graphite.rgb());
+    fn mark_contrasts_with_the_shade() {
+        assert_eq!(Color::Graphite.mark_rgb(), [0xFF, 0xFF, 0xFF]);
+        assert_eq!(Color::White.mark_rgb(), Color::Graphite.rgb());
     }
 
     #[test]

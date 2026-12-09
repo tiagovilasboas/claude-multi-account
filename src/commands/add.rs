@@ -34,7 +34,7 @@ pub fn run(
     } else {
         "Created"
     };
-    println!("{verb} account '{name}' ({} badge)", account.color);
+    println!("{verb} account '{name}' ({} icon)", account.color);
     println!("  Dock launcher  {}", layout.launcher(name).display());
     println!(
         "  Desktop data   {}",
