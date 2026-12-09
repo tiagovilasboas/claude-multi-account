@@ -27,6 +27,26 @@ Dock:      Claude        Claude ⚫ Work      Claude ⚪ Clientes
 Terminal:  claude        claude-work         claude-clientes
 ```
 
+## Por que eu criei
+
+Eu uso o Claude com mais de uma conta: o meu plano pessoal e outras de trabalho. Sair e entrar o dia todo, perdendo os chats abertos e o login do Claude Code a cada troca, era o problema. O `cma` deixa cada conta na sua janela, com o seu ícone, logada de vez.
+
+**Para quem é:** quem mantém contas separadas para o pessoal e o trabalho, para clientes ou empresas diferentes, ou para planos diferentes que já paga. Ele não junta contas nem passa uso de uma para outra: cada conta segue com o próprio plano e os próprios limites.
+
+### O que cobre
+
+- **Claude Desktop por conta:** janela, login e chats próprios, abertos ao mesmo tempo que os das outras.
+- **Claude Code por conta:** login próprio, com `cma code <nome>` ou `claude-<nome>`.
+- **Um ícone por conta** no Dock e no Cmd-Tab, de grafite a branco; o seu Claude padrão continua laranja.
+- **Um setup para todas as contas:** skills, agents, commands, hooks, plugins, `settings.json` e `CLAUDE.md` vêm do seu `~/.claude`.
+- **Atualizações do Claude:** a cópia de cada conta se atualiza na próxima vez que você abre.
+
+### O que não faz
+
+- Não junta contas, não soma uso e não aumenta o limite de nenhum plano.
+- Não compartilha nem copia login entre contas, nem entre pessoas.
+- Ainda não roda no Windows nem no Linux.
+
 ## O que ele faz diferente
 
 - **O ícone acompanha a janela.** Cada conta roda um clone APFS do `Claude.app` (cópia instantânea que não ocupa disco extra) com o ícone do Claude recolorido no seu tom (de grafite a branco) como ícone personalizado do Finder. O Dock e o Cmd-Tab mostram esse ícone com a janela aberta, não só num atalho. Os arquivos assinados do app não são tocados, então o macOS segue aceitando a assinatura da Anthropic.
