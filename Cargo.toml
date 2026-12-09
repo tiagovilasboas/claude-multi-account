@@ -1,0 +1,38 @@
+[package]
+name = "claude-multi-account"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.80"
+description = "Run several Claude accounts side by side on macOS: Claude Desktop and Claude Code, one Dock icon per account. Unofficial."
+license = "MIT"
+authors = ["Tiago Vilas Boas"]
+repository = "https://github.com/tiagovilasboas/claude-multi-account"
+keywords = ["claude", "multiple-accounts", "macos", "claude-code", "profiles"]
+categories = ["command-line-utilities"]
+
+[[bin]]
+name = "cma"
+path = "src/main.rs"
+
+[dependencies]
+anyhow = "1"
+clap = { version = "4.6", features = ["derive"] }
+serde = { version = "1", features = ["derive"] }
+toml = "0.9"
+icns = "0.5"
+image = { version = "0.25", default-features = false, features = ["png"] }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2 = "0.6"
+objc2-foundation = { version = "0.3", features = ["NSString"] }
+objc2-app-kit = { version = "0.3", features = ["NSWorkspace", "NSImage"] }
+
+[dev-dependencies]
+tempfile = "3"
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true
+opt-level = "z"
+panic = "abort"
