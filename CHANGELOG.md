@@ -5,6 +5,7 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 ## [Unreleased]
 
 ### Added
+- The tinted icon starts from Claude's icon as macOS draws it (glass rim, light, shadow) and keeps its shading, so it looks like a standard Mac icon.
 - README cover: a burin-style engraving, themed for light and dark pages and cut for phones (`docs/art/cover`).
 - `cma add`, `open`, `code`, `list`, `remove`, `shell-init`.
 - Per-account APFS clone of Claude.app with its icon recoloured in a graphite-to-white shade as a Finder custom icon, so the running window shows the account in the Dock and Cmd-Tab. The clone refreshes when Claude.app updates.
