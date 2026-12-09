@@ -5,11 +5,11 @@
 [English](README.md) · **Português**
 
 <picture>
-  <source media="(prefers-color-scheme: dark) and (max-width: 600px)" srcset="docs/art/cover/cover-phone-dark.webp">
-  <source media="(prefers-color-scheme: dark)" srcset="docs/art/cover/cover-dark.webp">
-  <source media="(max-width: 600px)" srcset="docs/art/cover/cover-phone-light.webp">
-  <img src="docs/art/cover/cover-light.webp" width="1280" alt="Gravura a buril: um trilho de aço, como um Dock, com placas de metal no formato de ícones de app. A primeira placa é laranja argila, a original; as seguintes vão do grafite escuro até quase branco. Uma mão robótica desliza uma placa nova para o trilho enquanto linhas finas laranja saem da original até ela, copiando-a.">
+  <source media="(max-width: 600px)" srcset="docs/art/cover/cover-phone.webp">
+  <img src="docs/art/cover/cover.webp" width="1280" alt="Um Mac com duas janelas do Claude Desktop abertas lado a lado, Personal e Work, cada uma com o seu ícone na barra de título; um terminal roda claude-work; o Dock mostra quatro ícones do Claude: o laranja padrão e depois grafite, aço e quase branco, um por conta.">
 </picture>
+
+*Não oficial · sem vínculo com a Anthropic*
 
 **Várias contas do Claude lado a lado no mesmo Mac: Claude Desktop e Claude Code, cada conta com login próprio e ícone próprio no Dock.**
 

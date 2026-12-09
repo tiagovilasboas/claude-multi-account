@@ -5,7 +5,7 @@
 ## What it reads
 
 - `Claude.app/Contents/Info.plist`: the version, to know when the clone needs refreshing.
-- `Claude.app`'s icon: to draw your account's badge. No Anthropic artwork ships with `cma`.
+- `Claude.app`'s icon: to draw your account's icon. The `cma` binary ships no Anthropic artwork; it reads the icon from your own Claude.app.
 - The names of entries in `~/.claude`: to link the shared setup below.
 - The process list (`ps`): to tell whether an account's window is open.
 

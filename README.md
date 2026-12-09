@@ -5,11 +5,11 @@
 **English** · [Português](README.pt-BR.md)
 
 <picture>
-  <source media="(prefers-color-scheme: dark) and (max-width: 600px)" srcset="docs/art/cover/cover-phone-dark.webp">
-  <source media="(prefers-color-scheme: dark)" srcset="docs/art/cover/cover-dark.webp">
-  <source media="(max-width: 600px)" srcset="docs/art/cover/cover-phone-light.webp">
-  <img src="docs/art/cover/cover-light.webp" width="1280" alt="Burin-style engraving: a steel rail like a Dock holds metal tiles shaped like app icons. The first tile is clay orange, the original; the next ones step from dark graphite to near white. A robotic hand slides a new blank tile onto the rail while fine orange lines arc from the original to it, copying it.">
+  <source media="(max-width: 600px)" srcset="docs/art/cover/cover-phone.webp">
+  <img src="docs/art/cover/cover.webp" width="1280" alt="A Mac with two Claude Desktop windows open side by side, Personal and Work, each with its own icon in the title bar; a terminal runs claude-work; the Dock shows four Claude icons: the default orange one, then graphite, steel and near white, one per account.">
 </picture>
+
+*Unofficial · not affiliated with Anthropic*
 
 **Run several Claude accounts side by side on one Mac: Claude Desktop and Claude Code, each account with its own sign-in and its own Dock icon.**
 
