@@ -64,8 +64,10 @@ Other tools do part of this. `cma` does it all in one account model:
 ## Install
 
 ```bash
-cargo install --git https://github.com/tiagovilasboas/claude-multi-account
+brew install tiagovilasboas/tap/claude-multi-account
 ```
+
+Or from source, with Rust: `cargo install --git https://github.com/tiagovilasboas/claude-multi-account` (then make sure `~/.cargo/bin` is on your `PATH`).
 
 Needs macOS and Claude Desktop in `/Applications` (or `~/Applications`). Claude Code is optional.
 
