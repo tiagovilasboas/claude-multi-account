@@ -4,6 +4,22 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 
 ## [Unreleased]
 
+### Fixed
+
+- `cma remove --delete-data` asks for confirmation before it removes anything. Answering no
+  used to leave the account without its launcher and app.
+- `cma remove` also refuses while the account's app runs without its data folder.
+- `cma list | head` no longer aborts with "Broken pipe".
+- A `cma` built in a source tree (`target/debug`, `target/release`) no longer makes itself
+  the login item.
+
+### Security
+
+- Account folders are created for the owner only (mode 700), and existing ones are tightened
+  by the next `cma add <name>`.
+- SECURITY.md and PRIVACY.md now list the guard's login item, its log, what it force-quits,
+  and that shared settings, hooks and plugins are one setup across accounts.
+
 ## [0.1.6] - 2026-12-10
 
 ### Fixed
