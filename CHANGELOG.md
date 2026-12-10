@@ -4,6 +4,8 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 
 ## [Unreleased]
 
+## [0.1.2] - 2026-12-10
+
 ### Fixed
 
 - Opening an account no longer downgrades its app. When the account's copy of Claude had
@@ -34,6 +36,7 @@ First release. macOS only.
 - Release builds: a universal (Apple silicon and Intel) binary attached to each GitHub release.
 - README cover: a Mac with two accounts open side by side and one Dock icon per account, with a phone cut (`docs/art/cover`).
 
-[Unreleased]: https://github.com/tiagovilasboas/claude-multi-account/compare/v0.1.1...HEAD
+[Unreleased]: https://github.com/tiagovilasboas/claude-multi-account/compare/v0.1.2...HEAD
+[0.1.2]: https://github.com/tiagovilasboas/claude-multi-account/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/tiagovilasboas/claude-multi-account/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/tiagovilasboas/claude-multi-account/releases/tag/v0.1.0
