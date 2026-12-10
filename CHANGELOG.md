@@ -4,6 +4,12 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 
 ## [Unreleased]
 
+### Fixed
+
+- Opening an account no longer downgrades its app. When the account's copy of Claude had
+  updated itself before Claude.app did, `cma` replaced it with the older Claude.app, even
+  while it was running. A copy that is newer than Claude.app is now kept.
+
 ## [0.1.1] - 2026-12-09
 
 ### Fixed
