@@ -16,7 +16,7 @@
 | `~/.claude-accounts/<name>/account.toml` | name and colour |
 | `~/.claude-accounts/<name>/Claude <Name>.app` | APFS clone of Claude.app with the badge icon |
 | `~/.claude-accounts/<name>/desktop/` | written by Claude Desktop: that account's sign-in and chats |
-| `~/.claude-accounts/<name>/code/` | written by Claude Code: that account's config and sign-in |
+| `~/.claude-accounts/<name>/code/` | written by Claude Code, and by the Code tab of that account's Desktop app: config, sessions and sign-in |
 | `~/Applications/Claude <Name>.app` | the launcher |
 | `~/Library/LaunchAgents/com.github.tiagovilasboas.cma.guard.plist` | the login item that runs `cma guard`; removed with the last account |
 | `~/.claude-accounts/guard.log` | what the guard corrected: account names and process ids |

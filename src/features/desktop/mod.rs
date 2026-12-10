@@ -54,14 +54,14 @@ pub fn remove_launcher(launcher: &Path) -> Result<()> {
     launcher::remove_bundle(launcher)
 }
 
-/// Start a new instance of `clone` with `--user-data-dir=<data_dir>`.
-pub fn launch(clone: &Path, data_dir: &Path) -> Result<()> {
-    process::launch(clone, data_dir)
+/// Start a new instance of `clone` on the account's folders.
+pub fn launch(clone: &Path, folders: Folders) -> Result<()> {
+    process::launch(clone, folders)
 }
 
-/// Bring the running `clone` to the front, still passing `--user-data-dir=<data_dir>`.
-pub fn activate(clone: &Path, data_dir: &Path) -> Result<()> {
-    process::activate(clone, data_dir)
+/// Bring the running `clone` to the front, still passing the account's folders.
+pub fn activate(clone: &Path, folders: Folders) -> Result<()> {
+    process::activate(clone, folders)
 }
 
 /// True when a Claude main process runs with this `--user-data-dir`.
@@ -69,7 +69,7 @@ pub fn is_running(data_dir: &Path) -> bool {
     process::is_running(data_dir)
 }
 
-pub use process::Processes;
+pub use process::{Folders, Processes};
 
 /// Ends the process `pid` at once.
 pub fn kill(pid: u32) -> Result<()> {
