@@ -10,6 +10,14 @@ use image::RgbaImage;
 
 #[cfg(target_os = "macos")]
 const ATTEMPTS: usize = 3;
+/// The file `apply` leaves at the bundle root; it holds the custom icon.
+const ICON_FILE: &str = "Icon\r";
+
+/// True when `bundle` still carries a custom icon. Claude's own updater replaces the bundle's
+/// contents in place, which deletes it.
+pub fn has_custom_icon(bundle: &Path) -> bool {
+    bundle.join(ICON_FILE).is_file()
+}
 
 #[cfg(target_os = "macos")]
 pub fn apply(bundle: &Path, sizes: &[RgbaImage]) -> Result<()> {
@@ -83,18 +91,33 @@ pub fn apply(_bundle: &Path, _sizes: &[RgbaImage]) -> Result<()> {
     anyhow::bail!("custom icons are only supported on macOS")
 }
 
-#[cfg(all(test, target_os = "macos"))]
+#[cfg(test)]
 mod tests {
     use super::*;
-    use image::Rgba;
 
+    #[cfg(target_os = "macos")]
     #[test]
     fn sets_a_custom_icon_on_a_bundle() {
         let dir = tempfile::tempdir().unwrap();
         let bundle = dir.path().join("x.app");
         std::fs::create_dir_all(bundle.join("Contents")).unwrap();
-        let icon = RgbaImage::from_pixel(64, 64, Rgba([200, 30, 30, 255]));
+        assert!(!has_custom_icon(&bundle));
+        let icon = RgbaImage::from_pixel(64, 64, image::Rgba([200, 30, 30, 255]));
         apply(&bundle, &[icon]).unwrap();
-        assert!(bundle.join("Icon\r").exists());
+        assert!(has_custom_icon(&bundle));
+    }
+
+    #[test]
+    fn a_bundle_without_its_icon_file_has_no_custom_icon() {
+        let dir = tempfile::tempdir().unwrap();
+        let bundle = dir.path().join("x.app");
+        std::fs::create_dir_all(bundle.join("Contents")).unwrap();
+        assert!(!has_custom_icon(&bundle));
+        assert!(!has_custom_icon(&dir.path().join("missing.app")));
+        // What an in-place update leaves: the bundle is rebuilt, the icon file is gone.
+        std::fs::write(bundle.join(ICON_FILE), b"").unwrap();
+        assert!(has_custom_icon(&bundle));
+        std::fs::remove_file(bundle.join(ICON_FILE)).unwrap();
+        assert!(!has_custom_icon(&bundle));
     }
 }
