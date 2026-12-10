@@ -4,6 +4,16 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 
 ## [Unreleased]
 
+### Fixed
+
+- `cma add` on an account that is open no longer replaces its app while it runs: it redraws
+  the icon and says the app is brought up to date at the next start.
+- A launch now keeps other launches of the same account waiting until Claude shows up, for
+  up to 20 seconds instead of 5, and reports an error when it does not.
+- The guard corrects an account up to three times in 20 seconds before it pauses. With one,
+  a second relaunch by Claude's updater stayed on the default profile for the rest of the
+  20 seconds.
+
 ## [0.1.7] - 2026-12-10
 
 ### Fixed

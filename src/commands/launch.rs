@@ -12,13 +12,15 @@ use crate::account::{store, Account, AccountName, Layout};
 use crate::features::desktop::{self, OpenPlan, Processes};
 use crate::features::icon;
 
-/// How long a launch waits for the new instance to show up before it lets go of the lock.
-const APPEAR: Duration = Duration::from_secs(5);
+/// How long a launch waits, holding the lock, for the new instance to show up. Past it the
+/// launch failed: letting go earlier would let a second click start a second instance.
+const APPEAR: Duration = Duration::from_secs(20);
 /// Longest wait for an ended stray to leave the process table.
 const GONE: Duration = Duration::from_secs(2);
-/// Longest wait for another `cma` that is opening the same account. A first launch clones
-/// Claude.app and draws the icon, which takes a few seconds.
-const LOCK_WAIT: Duration = Duration::from_secs(15);
+/// Longest wait for another `cma` that is opening the same account: a first launch clones
+/// Claude.app and draws the icon, then waits up to `APPEAR`.
+const LOCK_WAIT: Duration = Duration::from_secs(30);
+const NO_WAIT: Duration = Duration::ZERO;
 
 /// What a failed clone refresh does to opening the account.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -31,29 +33,68 @@ pub enum Refresh {
 
 pub fn run(layout: &Layout, name: &AccountName) -> Result<()> {
     let account = store::load(layout, name)?;
-    open(layout, &account, Refresh::Required).map(drop)
+    open(layout, &account)
 }
 
 /// Start the account on its own data folder, or bring it to the front when it is open.
 /// An instance of its clone on another data folder (a stray) is ended first. One launch at
 /// a time per account: the lock is held until the new instance shows up.
-/// Returns the pids of the strays it ended.
-pub fn open(layout: &Layout, account: &Account, refresh: Refresh) -> Result<Vec<u32>> {
+pub fn open(layout: &Layout, account: &Account) -> Result<()> {
     let name = &account.name;
-    let clone = layout.clone_app(name);
-    let data_dir = layout.desktop_data_dir(name);
     let Some(_lock) = desktop::LaunchLock::acquire_within(&layout.launch_lock(name), LOCK_WAIT)?
     else {
         bail!("another cma is still opening '{name}'; try again in a moment");
     };
+    end_strays(layout, name)?;
+    start(layout, account, Refresh::Required)
+}
+
+/// What the guard's [`correct`] did.
+pub struct Corrected {
+    /// Pids of the strays it ended. Empty: there was nothing left to correct.
+    pub ended: Vec<u32>,
+    pub reopened: Result<()>,
+}
+
+/// The guard's pass over one account: end its strays, then open it the right way. `None`
+/// when another `cma` is opening the account right now: the guard is one loop over every
+/// account and must not wait, and that launch ends the strays itself.
+pub fn correct(layout: &Layout, account: &Account) -> Result<Option<Corrected>> {
+    let name = &account.name;
+    let Some(_lock) = desktop::LaunchLock::acquire_within(&layout.launch_lock(name), NO_WAIT)?
+    else {
+        return Ok(None);
+    };
+    let ended = end_strays(layout, name)?;
+    // Nothing ended: the stray left by itself, and an account the user closed stays closed.
+    let reopened = if ended.is_empty() {
+        Ok(())
+    } else {
+        start(layout, account, Refresh::BestEffort)
+    };
+    Ok(Some(Corrected { ended, reopened }))
+}
+
+/// Ends every stray of the account and waits for them to leave the process table: while one
+/// shows there, the clone counts as in use. Returns their pids. Call with the lock held.
+fn end_strays(layout: &Layout, name: &AccountName) -> Result<Vec<u32>> {
+    let clone = layout.clone_app(name);
+    let data_dir = layout.desktop_data_dir(name);
     let strays = Processes::try_snapshot()?.strays(&clone, &data_dir);
     for pid in &strays {
         desktop::kill(*pid)?;
     }
     if !strays.is_empty() {
-        // While a stray shows in the process table the clone counts as in use.
         Processes::wait_for(GONE, |p| p.strays(&clone, &data_dir).is_empty());
     }
+    Ok(strays)
+}
+
+/// Activate or launch, from a fresh process list. Call with the lock held.
+fn start(layout: &Layout, account: &Account, refresh: Refresh) -> Result<()> {
+    let name = &account.name;
+    let clone = layout.clone_app(name);
+    let data_dir = layout.desktop_data_dir(name);
     let has_icon = icon::has_custom_icon(&clone);
     match desktop::plan_open(&Processes::try_snapshot()?, &clone, &data_dir, has_icon) {
         OpenPlan::Activate { redraw_icon } => {
@@ -64,23 +105,53 @@ pub fn open(layout: &Layout, account: &Account, refresh: Refresh) -> Result<Vec<
                     eprintln!("cma: could not redraw the icon of '{name}': {err:#}");
                 }
             }
-            desktop::activate(&clone, &data_dir)?;
+            desktop::activate(&clone, &data_dir)
         }
         OpenPlan::Launch => {
             let refreshed = refresh_clone(layout, account, false);
             settle_refresh(refreshed, refresh, clone.is_dir(), name)?;
             desktop::launch(&clone, &data_dir)?;
-            // Giving up after APPEAR is fine: the next launch then sees it running, or starts it.
-            Processes::wait_for(APPEAR, |p| p.is_running(&data_dir));
+            if !Processes::wait_for(APPEAR, |p| p.is_running(&data_dir)) {
+                bail!(
+                    "Claude for '{name}' did not start within {} seconds",
+                    APPEAR.as_secs()
+                );
+            }
+            Ok(())
         }
     }
-    Ok(strays)
+}
+
+/// Whether [`repair`] could bring the app clone up to date.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Repaired {
+    Clone,
+    /// The account is open: only the icon was drawn; the clone waits for the next start.
+    IconOnly,
+}
+
+/// `cma add` on an account: bring the clone in step with Claude.app and draw its icon. Under
+/// the launch lock, and never replacing a clone that runs.
+pub fn repair(layout: &Layout, account: &Account) -> Result<Repaired> {
+    let name = &account.name;
+    let clone = layout.clone_app(name);
+    let Some(_lock) = desktop::LaunchLock::acquire_within(&layout.launch_lock(name), LOCK_WAIT)?
+    else {
+        bail!("another cma is still opening '{name}'; try again in a moment");
+    };
+    let processes = Processes::try_snapshot()?;
+    if processes.runs_clone(&clone, &layout.desktop_data_dir(name)) {
+        draw_icon(&claude_app(layout)?, account, &clone)?;
+        return Ok(Repaired::IconOnly);
+    }
+    refresh_clone(layout, account, true)?;
+    Ok(Repaired::Clone)
 }
 
 /// Clone Claude.app again when it changed (an update replaces the clone and drops its icon),
 /// and draw the icon whenever the clone is new or lost it, or always when `force_icon`.
 /// Never call it while the clone runs: a newer Claude.app replaces the bundle.
-pub fn refresh_clone(layout: &Layout, account: &Account, force_icon: bool) -> Result<()> {
+fn refresh_clone(layout: &Layout, account: &Account, force_icon: bool) -> Result<()> {
     let source = claude_app(layout)?;
     let clone = layout.clone_app(&account.name);
     let outcome = desktop::sync_clone(&source, &clone)?;
