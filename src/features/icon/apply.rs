@@ -23,6 +23,7 @@ pub fn apply(bundle: &Path, sizes: &[RgbaImage]) -> Result<()> {
     let image = NSImage::initWithSize(NSImage::alloc(), NSSize::new(largest, largest));
     // One representation per size: macOS stores each as given instead of scaling the largest.
     for icon in sizes {
+        let icon = small_size_fix(icon);
         let mut png = Vec::new();
         image::codecs::png::PngEncoder::new(&mut png)
             .write_image(
@@ -57,6 +58,24 @@ pub fn apply(bundle: &Path, sizes: &[RgbaImage]) -> Result<()> {
         ));
     }
     Ok(())
+}
+
+/// macOS stores the 16 and 32px sizes of a custom icon in its ARGB format and divides their
+/// colour by alpha once too often, which turns the soft edge and the shadow white. Multiplying
+/// the colour by alpha beforehand cancels that; larger sizes are stored as PNG, untouched.
+#[cfg(target_os = "macos")]
+fn small_size_fix(icon: &RgbaImage) -> std::borrow::Cow<'_, RgbaImage> {
+    if icon.width() > 32 {
+        return std::borrow::Cow::Borrowed(icon);
+    }
+    let mut fixed = icon.clone();
+    for px in fixed.pixels_mut() {
+        let alpha = px[3] as u16;
+        for c in &mut px.0[..3] {
+            *c = ((*c as u16 * alpha + 127) / 255) as u8;
+        }
+    }
+    std::borrow::Cow::Owned(fixed)
 }
 
 #[cfg(not(target_os = "macos"))]

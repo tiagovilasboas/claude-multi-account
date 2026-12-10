@@ -103,7 +103,7 @@ Code layout: `src/account` is the domain (names, colours, paths, the folder regi
 ## Known limits
 
 - **Sign in with one Claude window open.** Desktop sign-in returns through a `claude://` link; with two windows open, macOS may hand it to the wrong one.
-- **The window title still says "Claude".** It comes from the signed bundle; changing it would break the signature. The icon shade is how you tell accounts apart.
+- **The window title and the app switcher label still say "Claude".** They come from the signed bundle; changing them would break the signature. The icon shade is how you tell accounts apart.
 - **Pin the launcher, not the clone.** Opening the clone directly starts it without its data folder, on your default account.
 - **MCP servers are per account.** Claude Code keeps them in `.claude.json`, which carries account state, so `cma` does not share it.
 - `CLAUDE_CONFIG_DIR` and `--user-data-dir` work today but are not documented by Anthropic as multi-account features; a Claude update could change them.

@@ -193,6 +193,53 @@ mod tests {
         assert_eq!(shadow[3], 60);
     }
 
+    /// The icon macOS shows for a bundle with our custom icon is, at Dock sizes, the icon
+    /// macOS draws for the source app: same edge, same shadow. Runs on any Mac, CI included.
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn custom_icon_matches_the_system_icon_at_dock_sizes() {
+        use super::super::{apply, system::rendered_icon};
+        let app = Path::new("/System/Applications/Calculator.app");
+        if !app.exists() {
+            return;
+        }
+        let sizes: Vec<RgbaImage> = SIZES
+            .iter()
+            .map(|&size| rendered_icon(app, size).unwrap())
+            .collect();
+        let dir = tempfile::tempdir().unwrap();
+        let bundle = dir.path().join("x.app");
+        std::fs::create_dir_all(bundle.join("Contents")).unwrap();
+        apply::apply(&bundle, &sizes).unwrap();
+
+        // Colour is compared as drawn (times alpha): where alpha is near zero it is noise.
+        let drawn = |img: &RgbaImage| -> Vec<u8> {
+            img.pixels()
+                .flat_map(|p| {
+                    let a = p[3] as u16;
+                    [0, 1, 2]
+                        .map(|c| (p[c] as u16 * a / 255) as u8)
+                        .into_iter()
+                        .chain([p[3]])
+                })
+                .collect()
+        };
+        for size in [16, 32, 56, 128] {
+            let ours = drawn(&rendered_icon(&bundle, size).unwrap());
+            let system = drawn(&rendered_icon(app, size).unwrap());
+            let worst = ours
+                .iter()
+                .zip(&system)
+                .map(|(a, b)| a.abs_diff(*b))
+                .max()
+                .unwrap();
+            assert!(
+                worst <= 6,
+                "{size}px differs from the system icon by {worst}"
+            );
+        }
+    }
+
     #[test]
     fn glass_rim_stays_plate_and_lightens_like_apple() {
         // Claude's plate and its light-orange glass rim, as macOS 26 renders them.

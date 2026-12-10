@@ -28,6 +28,7 @@ pub fn run(
     code::prepare(layout, name)?;
     launch::refresh_clone(layout, &account, true)?;
     desktop::write_launcher(&layout.launcher(name), &account, cma_bin)?;
+    launch::tint_launcher(layout, &account)?;
 
     let verb = if existing.is_some() {
         "Updated"

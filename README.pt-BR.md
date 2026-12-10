@@ -80,7 +80,7 @@ Tons, do escuro ao claro: graphite, charcoal, slate, steel, ash, silver, mist, w
 ## Limites conhecidos
 
 - **Faça login com só uma janela do Claude aberta.** O login volta por um link `claude://`; com duas janelas, o macOS pode entregar para a errada.
-- **O título da janela continua "Claude".** Ele vem do bundle assinado; mudar quebraria a assinatura. O tom do ícone é o que diferencia as contas.
+- **O título da janela e o nome no seletor de apps continuam "Claude".** Eles vêm do bundle assinado; mudar quebraria a assinatura. O tom do ícone é o que diferencia as contas.
 - **Fixe o launcher no Dock, não o clone.** Abrir o clone direto inicia sem a pasta de dados da conta.
 - **Servidores MCP são por conta.** O Claude Code guarda isso no `.claude.json`, junto com dados da conta, então o `cma` não compartilha.
 - `CLAUDE_CONFIG_DIR` e `--user-data-dir` funcionam hoje, mas a Anthropic não os documenta como recurso de várias contas; uma atualização do Claude pode mudar isso.
