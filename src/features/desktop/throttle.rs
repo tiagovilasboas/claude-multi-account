@@ -97,7 +97,14 @@ mod tests {
         }
         assert_eq!(throttle.report_skip(&name, t0 + secs(5)), Some(secs(15)));
         assert_eq!(throttle.report_skip(&name, t0 + secs(6)), None);
-        throttle.record(&name, t0 + WINDOW);
-        assert!(throttle.report_skip(&name, t0 + WINDOW).is_some());
+        // The next pause is reported again.
+        for _ in 0..LIMIT {
+            throttle.record(&name, t0 + WINDOW);
+        }
+        assert!(!throttle.allows(&name, t0 + WINDOW + secs(1)));
+        assert_eq!(
+            throttle.report_skip(&name, t0 + WINDOW + secs(1)),
+            Some(secs(19))
+        );
     }
 }
