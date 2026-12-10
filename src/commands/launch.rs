@@ -12,13 +12,14 @@ use crate::account::{store, Account, AccountName, Layout};
 use crate::features::desktop::{self, OpenPlan, Processes};
 use crate::features::icon;
 
-/// How long a launch waits for the new instance to show up before it lets go of the lock.
-const APPEAR: Duration = Duration::from_secs(5);
+/// How long a launch waits, holding the lock, for the new instance to show up. Past it the
+/// launch failed: letting go earlier would let a second click start a second instance.
+const APPEAR: Duration = Duration::from_secs(20);
 /// Longest wait for an ended stray to leave the process table.
 const GONE: Duration = Duration::from_secs(2);
-/// Longest wait for another `cma` that is opening the same account. A first launch clones
-/// Claude.app and draws the icon, which takes a few seconds.
-const LOCK_WAIT: Duration = Duration::from_secs(15);
+/// Longest wait for another `cma` that is opening the same account: a first launch clones
+/// Claude.app and draws the icon, then waits up to `APPEAR`.
+const LOCK_WAIT: Duration = Duration::from_secs(30);
 
 /// What a failed clone refresh does to opening the account.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -70,17 +71,47 @@ pub fn open(layout: &Layout, account: &Account, refresh: Refresh) -> Result<Vec<
             let refreshed = refresh_clone(layout, account, false);
             settle_refresh(refreshed, refresh, clone.is_dir(), name)?;
             desktop::launch(&clone, &data_dir)?;
-            // Giving up after APPEAR is fine: the next launch then sees it running, or starts it.
-            Processes::wait_for(APPEAR, |p| p.is_running(&data_dir));
+            if !Processes::wait_for(APPEAR, |p| p.is_running(&data_dir)) {
+                bail!(
+                    "Claude for '{name}' did not start within {} seconds",
+                    APPEAR.as_secs()
+                );
+            }
         }
     }
     Ok(strays)
 }
 
+/// Whether [`repair`] could bring the app clone up to date.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Repaired {
+    Clone,
+    /// The account is open: only the icon was drawn; the clone waits for the next start.
+    IconOnly,
+}
+
+/// `cma add` on an account: bring the clone in step with Claude.app and draw its icon. Under
+/// the launch lock, and never replacing a clone that runs.
+pub fn repair(layout: &Layout, account: &Account) -> Result<Repaired> {
+    let name = &account.name;
+    let clone = layout.clone_app(name);
+    let Some(_lock) = desktop::LaunchLock::acquire_within(&layout.launch_lock(name), LOCK_WAIT)?
+    else {
+        bail!("another cma is still opening '{name}'; try again in a moment");
+    };
+    let processes = Processes::try_snapshot()?;
+    if processes.runs_clone(&clone, &layout.desktop_data_dir(name)) {
+        draw_icon(&claude_app(layout)?, account, &clone)?;
+        return Ok(Repaired::IconOnly);
+    }
+    refresh_clone(layout, account, true)?;
+    Ok(Repaired::Clone)
+}
+
 /// Clone Claude.app again when it changed (an update replaces the clone and drops its icon),
 /// and draw the icon whenever the clone is new or lost it, or always when `force_icon`.
 /// Never call it while the clone runs: a newer Claude.app replaces the bundle.
-pub fn refresh_clone(layout: &Layout, account: &Account, force_icon: bool) -> Result<()> {
+fn refresh_clone(layout: &Layout, account: &Account, force_icon: bool) -> Result<()> {
     let source = claude_app(layout)?;
     let clone = layout.clone_app(&account.name);
     let outcome = desktop::sync_clone(&source, &clone)?;

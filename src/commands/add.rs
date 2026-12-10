@@ -26,7 +26,7 @@ pub fn run(
     };
     store::save(layout, &account)?;
     code::prepare(layout, name)?;
-    launch::refresh_clone(layout, &account, true)?;
+    let repaired = launch::repair(layout, &account)?;
     desktop::write_launcher(&layout.launcher(name), &account, cma_bin)?;
     launch::tint_launcher(layout, &account)?;
 
@@ -36,6 +36,10 @@ pub fn run(
         "Created"
     };
     println!("{verb} account '{name}' ({} icon)", account.color);
+    if repaired == launch::Repaired::IconOnly {
+        println!("  Claude is open for this account, so its app was left as it is;");
+        println!("  it is brought up to date the next time the account starts.");
+    }
     println!("  Dock launcher  {}", layout.launcher(name).display());
     println!(
         "  Desktop data   {}",
