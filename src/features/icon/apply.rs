@@ -33,8 +33,10 @@ pub fn apply(bundle: &Path, icon: &RgbaImage) -> Result<()> {
     let image = NSImage::initWithData(NSImage::alloc(), &data)
         .ok_or_else(|| anyhow!("macOS could not decode the icon image"))?;
     let path = NSString::from_str(&bundle.to_string_lossy());
-    // setIcon fails now and then while another thread of this process spawns a
-    // child (seen in parallel tests: about 1 run in 70). It is idempotent, so try again.
+    // setIcon opens Icon\r/..namedfork/rsrc with O_EXLOCK|O_NONBLOCK and no O_CLOEXEC, twice.
+    // A child spawned by another thread in between inherits the locked descriptor, so the
+    // second open fails with EWOULDBLOCK until that child exits. Only parallel tests spawn
+    // concurrently (cma is single-threaded); setIcon is idempotent, so try again.
     let ok = (0..ATTEMPTS).any(|_| {
         NSWorkspace::sharedWorkspace().setIcon_forFile_options(
             Some(&image),
