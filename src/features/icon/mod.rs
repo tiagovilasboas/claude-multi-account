@@ -18,12 +18,13 @@ use image::RgbaImage;
 
 use crate::account::Color;
 
-/// Claude.app's icon at 1024x1024, recoloured: background in `color`, star in its contrasting mark.
-pub fn render_tinted(claude_app: &Path, color: Color) -> Result<RgbaImage> {
+/// Claude.app's icon at every size a custom icon stores (16 to 1024), recoloured:
+/// background in `color`, star in its contrasting mark.
+pub fn render_tinted(claude_app: &Path, color: Color) -> Result<Vec<RgbaImage>> {
     render::render_tinted(claude_app, color)
 }
 
-/// Set `icon` as the Finder custom icon of the bundle at `bundle` (macOS only).
-pub fn apply(bundle: &Path, icon: &RgbaImage) -> Result<()> {
-    apply::apply(bundle, icon)
+/// Set `sizes` (one image per size) as the Finder custom icon of the bundle at `bundle` (macOS only).
+pub fn apply(bundle: &Path, sizes: &[RgbaImage]) -> Result<()> {
+    apply::apply(bundle, sizes)
 }

@@ -4,6 +4,14 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 
 ## [Unreleased]
 
+## [Unreleased]
+
+### Fixed
+
+- Account icons looked smaller than other apps in the Dock. The icon is now captured from
+  macOS at each size it is stored in (16 to 1024) instead of once at 1024 and scaled down,
+  which faded the rim and dropped the shadow at Dock sizes.
+
 ## [0.1.0] - 2026-12-09
 
 First release. macOS only.

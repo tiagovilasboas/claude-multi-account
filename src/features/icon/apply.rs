@@ -12,26 +12,32 @@ use image::RgbaImage;
 const ATTEMPTS: usize = 3;
 
 #[cfg(target_os = "macos")]
-pub fn apply(bundle: &Path, icon: &RgbaImage) -> Result<()> {
+pub fn apply(bundle: &Path, sizes: &[RgbaImage]) -> Result<()> {
     use anyhow::{anyhow, Context};
     use image::ImageEncoder;
     use objc2::AnyThread;
-    use objc2_app_kit::{NSImage, NSWorkspace, NSWorkspaceIconCreationOptions};
-    use objc2_foundation::{NSData, NSString};
+    use objc2_app_kit::{NSBitmapImageRep, NSImage, NSWorkspace, NSWorkspaceIconCreationOptions};
+    use objc2_foundation::{NSData, NSSize, NSString};
 
-    let mut png = Vec::new();
-    image::codecs::png::PngEncoder::new(&mut png)
-        .write_image(
-            icon.as_raw(),
-            icon.width(),
-            icon.height(),
-            image::ExtendedColorType::Rgba8,
-        )
-        .context("encode icon as PNG")?;
-
-    let data = NSData::with_bytes(&png);
-    let image = NSImage::initWithData(NSImage::alloc(), &data)
-        .ok_or_else(|| anyhow!("macOS could not decode the icon image"))?;
+    let largest = sizes.iter().map(RgbaImage::width).max().unwrap_or(0) as f64;
+    let image = NSImage::initWithSize(NSImage::alloc(), NSSize::new(largest, largest));
+    // One representation per size: macOS stores each as given instead of scaling the largest.
+    for icon in sizes {
+        let mut png = Vec::new();
+        image::codecs::png::PngEncoder::new(&mut png)
+            .write_image(
+                icon.as_raw(),
+                icon.width(),
+                icon.height(),
+                image::ExtendedColorType::Rgba8,
+            )
+            .context("encode icon as PNG")?;
+        let rep =
+            NSBitmapImageRep::initWithData(NSBitmapImageRep::alloc(), &NSData::with_bytes(&png))
+                .ok_or_else(|| anyhow!("macOS could not decode the icon image"))?;
+        rep.setSize(NSSize::new(icon.width() as f64, icon.height() as f64));
+        image.addRepresentation(&rep);
+    }
     let path = NSString::from_str(&bundle.to_string_lossy());
     // setIcon opens Icon\r/..namedfork/rsrc with O_EXLOCK|O_NONBLOCK and no O_CLOEXEC, twice.
     // A child spawned by another thread in between inherits the locked descriptor, so the
@@ -54,7 +60,7 @@ pub fn apply(bundle: &Path, icon: &RgbaImage) -> Result<()> {
 }
 
 #[cfg(not(target_os = "macos"))]
-pub fn apply(_bundle: &Path, _icon: &RgbaImage) -> Result<()> {
+pub fn apply(_bundle: &Path, _sizes: &[RgbaImage]) -> Result<()> {
     anyhow::bail!("custom icons are only supported on macOS")
 }
 
@@ -69,7 +75,7 @@ mod tests {
         let bundle = dir.path().join("x.app");
         std::fs::create_dir_all(bundle.join("Contents")).unwrap();
         let icon = RgbaImage::from_pixel(64, 64, Rgba([200, 30, 30, 255]));
-        apply(&bundle, &icon).unwrap();
+        apply(&bundle, &[icon]).unwrap();
         assert!(bundle.join("Icon\r").exists());
     }
 }
