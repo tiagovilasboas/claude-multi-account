@@ -13,26 +13,36 @@ use image::{imageops, Rgba, RgbaImage};
 
 use crate::account::Color;
 
-const SIZE: u32 = 1024;
+/// Every size a Finder custom icon stores. macOS 26 draws the glass rim and the shadow anew
+/// at each size, so each one is captured from the system instead of scaled down from 1024:
+/// scaled down, the rim fades and the shadow vanishes, and the icon reads smaller in the Dock.
+const SIZES: [u32; 7] = [16, 32, 64, 128, 256, 512, 1024];
 /// Whiteness (the lowest RGB channel, 0-1) where a pixel starts to fade into the mark, and
 /// the span over which it does. Claude's white star sits above it; the orange plate and its
 /// glass rim, however light, keep a low blue channel and stay plate.
 const MARK_FROM: f32 = 0.75;
 const MARK_SPAN: f32 = 0.2;
 
-pub fn render_tinted(claude_app: &Path, color: Color) -> Result<RgbaImage> {
+pub fn render_tinted(claude_app: &Path, color: Color) -> Result<Vec<RgbaImage>> {
     // Prefer the icon as macOS draws it (glass rim, light, depth); fall back to the bundle's .icns.
-    let base = match super::system::rendered_icon(claude_app, SIZE) {
-        Ok(img) => img,
-        Err(_) => load_largest(&icon_path(claude_app)?)?,
+    let system: Result<Vec<RgbaImage>> = SIZES
+        .iter()
+        .map(|&size| super::system::rendered_icon(claude_app, size))
+        .collect();
+    let mut sizes = match system {
+        Ok(sizes) => sizes,
+        Err(_) => {
+            let largest = load_largest(&icon_path(claude_app)?)?;
+            SIZES
+                .iter()
+                .map(|&s| imageops::resize(&largest, s, s, imageops::FilterType::Lanczos3))
+                .collect()
+        }
     };
-    let mut img = if base.dimensions() == (SIZE, SIZE) {
-        base
-    } else {
-        imageops::resize(&base, SIZE, SIZE, imageops::FilterType::Lanczos3)
-    };
-    tint(&mut img, color);
-    Ok(img)
+    for img in &mut sizes {
+        tint(img, color);
+    }
+    Ok(sizes)
 }
 
 fn icon_path(claude_app: &Path) -> Result<std::path::PathBuf> {
@@ -214,7 +224,16 @@ mod tests {
         if !app.exists() {
             return;
         }
-        let img = render_tinted(app, Color::Slate).unwrap();
-        assert_eq!(img.dimensions(), (SIZE, SIZE));
+        let sizes = render_tinted(app, Color::Slate).unwrap();
+        let sides: Vec<u32> = sizes.iter().map(|img| img.width()).collect();
+        assert_eq!(sides, SIZES);
+        // The system draws each size itself: the plate edge of the 128px icon is solid,
+        // where a 1024px icon scaled down leaves it half transparent.
+        let small = &sizes[3];
+        let edge = (0..small.width())
+            .map(|x| small.get_pixel(x, 64)[3])
+            .find(|&a| a > 128)
+            .unwrap();
+        assert_eq!(edge, 255);
     }
 }
