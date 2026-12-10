@@ -4,6 +4,14 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 
 ## [Unreleased]
 
+### Fixed
+
+- The guard now installs itself: every `cma` command keeps it running while an account
+  exists, so upgrading needs no extra step. Before, only `cma add` and `cma open` did.
+- Opening an account that is already open brings its window to the front. It used to start
+  a second Claude on the same data folder, which the guard could also do right after it
+  corrected a wrong launch.
+
 ## [0.1.4] - 2026-12-10
 
 ### Changed
