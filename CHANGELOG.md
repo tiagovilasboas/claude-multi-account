@@ -4,6 +4,17 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 
 ## [Unreleased]
 
+### Changed
+
+- New icon colours: blue, cyan, green, yellow, graphite, slate and white replace the
+  graphite-to-white scale of greys. On a dark Dock the greys blended into the background or
+  looked washed out. Accounts saved with an old grey keep working: charcoal and steel are read
+  as slate; ash, silver and mist as white. Run `cma add <name> --color <colour>` to pick another.
+
+### Fixed
+
+- A dark star on a light icon (yellow, white) had a light, jagged fringe around it.
+
 ## [0.1.3] - 2026-12-10
 
 ### Fixed

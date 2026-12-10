@@ -37,7 +37,7 @@ I use Claude with more than one account: my personal plan and others for work. S
 
 - **Claude Desktop per account:** its own window, sign-in and chats, open at the same time as the others.
 - **Claude Code per account:** its own sign-in, through `cma code <name>` or `claude-<name>`.
-- **One icon per account** in the Dock and Cmd-Tab, from graphite to white; your default Claude stays orange.
+- **One icon per account** in the Dock and Cmd-Tab, in one of seven colours; your default Claude stays orange.
 - **One setup for every account:** skills, agents, commands, hooks, plugins, `settings.json` and `CLAUDE.md` come from your `~/.claude`.
 - **Claude updates:** each account's copy refreshes itself the next time you open it.
 
@@ -57,7 +57,7 @@ Other tools do part of this. `cma` does it all in one account model:
 | claude-multi-desktop | ✅ | launcher only | one sign-in for all | shared, but one account | brew / npm |
 | claude-multiprofile | ✅ | ✅ | ✅ | copied, drifts | Node 18+ |
 
-- **The icon follows the window.** Each account runs an APFS clone of `Claude.app` (copy-on-write: instant and takes no extra disk) with Claude's icon recoloured in your shade (graphite to white) as a Finder custom icon. The Dock and Cmd-Tab show it while the window is open, not only on a launcher. The signed files inside the bundle are not touched, so Gatekeeper still accepts Anthropic's signature.
+- **The icon follows the window.** Each account runs an APFS clone of `Claude.app` (copy-on-write: instant and takes no extra disk) with Claude's icon recoloured in your colour as a Finder custom icon. The Dock and Cmd-Tab show it while the window is open, not only on a launcher. The signed files inside the bundle are not touched, so Gatekeeper still accepts Anthropic's signature.
 - **Updates keep working.** Every launch compares the clone with `/Applications/Claude.app`. When Claude has updated, the clone is cloned again and the icon redrawn.
 - **Accounts stay apart after an update.** Claude relaunches itself after updating, without the account's data folder. A small guard (`cma guard`, started at login) notices and reopens the account on its own folder, so two windows never end up on one account.
 - **One account = Desktop + Code.** `cma add work` also gives Claude Code its own config dir (`CLAUDE_CONFIG_DIR`), so `claude-work` signs in separately. Your skills, agents, commands, hooks, plugins, `settings.json` and `CLAUDE.md` are symlinked from `~/.claude`: change them once, every account sees it. Credentials, history and sessions are never shared.
@@ -84,7 +84,7 @@ cma remove work              # takes it off the Dock, keeps its sign-ins
 cma remove work --delete-data
 ```
 
-Shades, dark to light: graphite, charcoal, slate, steel, ash, silver, mist, white. Drag `~/Applications/Claude Work.app` to the Dock.
+Colours: blue, cyan, green, yellow, graphite, slate, white. Drag `~/Applications/Claude Work.app` to the Dock.
 
 ## How it works
 

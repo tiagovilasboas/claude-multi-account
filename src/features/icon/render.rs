@@ -22,6 +22,12 @@ const SIZES: [u32; 7] = [16, 32, 64, 128, 256, 512, 1024];
 /// glass rim, however light, keep a low blue channel and stay plate.
 const MARK_FROM: f32 = 0.75;
 const MARK_SPAN: f32 = 0.2;
+/// The star stays within this share of the icon's half-width (measured: 0.58), and the plate
+/// around it never gets whiter than `EDGE_FROM` (measured: 0.38). Inside that square a pixel
+/// whiter than the plate is the star's soft edge, so it fades into the mark from there. Without
+/// this the edge was drawn as lit plate, a light fringe around a dark star.
+const STAR_REACH: f32 = 0.62;
+const EDGE_FROM: f32 = 0.40;
 
 pub fn render_tinted(claude_app: &Path, color: Color) -> Result<Vec<RgbaImage>> {
     // Prefer the icon as macOS draws it (glass rim, light, depth); fall back to the bundle's .icns.
@@ -97,12 +103,20 @@ pub fn tint(img: &mut RgbaImage, color: Color) {
     let shade = color.rgb().map(|c| c as f32 / 255.0);
     let mark = color.mark_rgb().map(|c| c as f32 / 255.0);
     let plate = plate_luma(img);
-    for px in img.pixels_mut() {
+    let (half_w, half_h) = (img.width() as f32 / 2.0, img.height() as f32 / 2.0);
+    for (x, y, px) in img.enumerate_pixels_mut() {
         if px[3] == 0 {
             continue;
         }
         let l = luma(px);
-        let t = ((whiteness(px) - MARK_FROM) / MARK_SPAN).clamp(0.0, 1.0);
+        let from_centre = ((x as f32 + 0.5 - half_w).abs() / half_w)
+            .max((y as f32 + 0.5 - half_h).abs() / half_h);
+        let from = if from_centre < STAR_REACH {
+            EDGE_FROM
+        } else {
+            MARK_FROM
+        };
+        let t = ((whiteness(px) - from) / (MARK_FROM + MARK_SPAN - from)).clamp(0.0, 1.0);
         for i in 0..3 {
             let base = if l >= plate {
                 let light = if plate < 1.0 {
@@ -179,7 +193,7 @@ mod tests {
         let mut img = RgbaImage::from_pixel(3, 1, Rgba([0xE0, 0x80, 0x60, 255]));
         img.put_pixel(1, 0, Rgba([0xC0, 0x60, 0x40, 255]));
         img.put_pixel(2, 0, Rgba([0, 0, 0, 60]));
-        tint(&mut img, Color::Silver);
+        tint(&mut img, Color::Yellow);
         let (top, bottom, shadow) = (
             img.get_pixel(0, 0),
             img.get_pixel(1, 0),
@@ -187,7 +201,7 @@ mod tests {
         );
         assert!(top[0] > bottom[0], "light falls off as in the original");
         assert!(
-            shadow[0] < Color::Silver.rgb()[0],
+            shadow[0] < Color::Yellow.rgb()[0],
             "drop shadow stays darker than the shade"
         );
         assert_eq!(shadow[3], 60);
@@ -243,10 +257,10 @@ mod tests {
     #[test]
     fn glass_rim_stays_plate_and_lightens_like_apple() {
         // Claude's plate and its light-orange glass rim, as macOS 26 renders them.
-        let mut img = RgbaImage::from_pixel(2, 1, Rgba([233, 104, 66, 255]));
-        img.put_pixel(1, 0, Rgba([255, 181, 157, 255]));
+        let mut img = RgbaImage::from_pixel(10, 1, Rgba([233, 104, 66, 255]));
+        img.put_pixel(9, 0, Rgba([255, 181, 157, 255]));
         tint(&mut img, Color::Graphite);
-        let (plate, rim) = (img.get_pixel(0, 0), img.get_pixel(1, 0));
+        let (plate, rim) = (img.get_pixel(0, 0), img.get_pixel(9, 0));
         let rim_luma = luma(rim);
         assert!(
             rim_luma > luma(plate) + 0.2,
@@ -257,6 +271,26 @@ mod tests {
             rim_luma < 0.66,
             "the rim does not turn into the mark: {rim_luma}"
         );
+    }
+
+    #[test]
+    fn star_edge_fades_into_a_dark_star_without_a_light_fringe() {
+        // Plate, a half-covered star edge and the star, at the centre of a yellow icon.
+        let mut img = RgbaImage::from_pixel(11, 1, Rgba([233, 104, 66, 255]));
+        img.put_pixel(4, 0, Rgba([244, 180, 160, 255]));
+        img.put_pixel(5, 0, Rgba([255, 255, 255, 255]));
+        tint(&mut img, Color::Yellow);
+        let (plate, edge, star) = (
+            img.get_pixel(0, 0),
+            img.get_pixel(4, 0),
+            img.get_pixel(5, 0),
+        );
+        assert_eq!(star.0[..3], Color::Yellow.mark_rgb());
+        assert!(
+            luma(edge) < luma(plate),
+            "the edge leans to the dark star, not to white: {edge:?} vs plate {plate:?}"
+        );
+        assert!(luma(edge) > luma(star));
     }
 
     #[test]
