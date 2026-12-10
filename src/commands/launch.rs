@@ -3,16 +3,13 @@
 
 //! `cma open` / the Dock launcher: keep the clone in step with Claude.app, then open it.
 
-use std::path::Path;
-
 use anyhow::{anyhow, Result};
 
 use crate::account::{store, Account, AccountName, Layout};
 use crate::features::{desktop, icon};
 
-pub fn run(layout: &Layout, name: &AccountName, cma_bin: &Path) -> Result<()> {
+pub fn run(layout: &Layout, name: &AccountName) -> Result<()> {
     let account = store::load(layout, name)?;
-    super::guard::ensure_agent(layout, cma_bin);
     open(layout, &account)
 }
 

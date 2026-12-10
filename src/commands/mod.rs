@@ -77,20 +77,32 @@ enum Command {
 
 pub fn run(cli: Cli) -> Result<()> {
     let layout = Layout::for_current_user()?;
-    match cli.command {
-        Command::Add { name, color } => add::run(&layout, &name, color, &self_path()?),
-        Command::List => list::run(&layout),
-        Command::Open { name } | Command::Launch { name } => {
-            launch::run(&layout, &name, &self_path()?)
-        }
-        Command::Guard { once } => guard::run(&layout, once),
-        Command::Code { name, args } => code::run(&layout, &name, &args),
-        Command::ShellInit => code::shell_init(&layout, &self_path()?),
+    // The guard is a login item that every command keeps installed while an account exists,
+    // so an upgrade needs no extra step. `add` does it after creating the account.
+    let is_add = matches!(cli.command, Command::Add { .. });
+    if !is_add && !matches!(cli.command, Command::Guard { .. }) {
+        guard::ensure_agent(&layout, &self_path()?);
+    }
+    dispatch(&layout, cli.command)?;
+    if is_add {
+        guard::ensure_agent(&layout, &self_path()?);
+    }
+    Ok(())
+}
+
+fn dispatch(layout: &Layout, command: Command) -> Result<()> {
+    match command {
+        Command::Add { name, color } => add::run(layout, &name, color, &self_path()?),
+        Command::List => list::run(layout),
+        Command::Open { name } | Command::Launch { name } => launch::run(layout, &name),
+        Command::Guard { once } => guard::run(layout, once),
+        Command::Code { name, args } => code::run(layout, &name, &args),
+        Command::ShellInit => code::shell_init(layout, &self_path()?),
         Command::Remove {
             name,
             delete_data,
             yes,
-        } => remove::run(&layout, &name, delete_data, yes),
+        } => remove::run(layout, &name, delete_data, yes),
     }
 }
 
