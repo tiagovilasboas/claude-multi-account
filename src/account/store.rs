@@ -64,6 +64,21 @@ pub fn list(layout: &Layout) -> Result<Vec<Account>> {
     Ok(accounts)
 }
 
+/// Closes account folders made by a version that followed the umask to other users of this
+/// Mac. Every command runs it; errors are ignored, and a symlinked folder is left alone.
+pub fn keep_private(layout: &Layout) {
+    let accounts = list(layout).unwrap_or_default();
+    let dirs = accounts.iter().map(|a| layout.account_dir(&a.name));
+    for dir in std::iter::once(layout.root().to_path_buf()).chain(dirs) {
+        let Ok(meta) = fs::symlink_metadata(&dir) else {
+            continue;
+        };
+        if meta.is_dir() && meta.permissions().mode() & 0o077 != 0 {
+            let _ = fs::set_permissions(&dir, fs::Permissions::from_mode(PRIVATE));
+        }
+    }
+}
+
 /// Deletes the whole account folder: sign-ins, chats, Code config and the clone.
 pub fn delete(layout: &Layout, name: &AccountName) -> Result<()> {
     let dir = layout.account_dir(name);
@@ -101,6 +116,34 @@ mod tests {
             let mode = fs::metadata(path).unwrap().permissions().mode() & 0o777;
             assert_eq!(mode, 0o700, "{}", path.display());
         }
+    }
+
+    #[test]
+    fn keep_private_closes_open_folders_and_leaves_links_alone() {
+        let tmp = tempfile::tempdir().unwrap();
+        let layout = Layout::new(tmp.path());
+        let work = Account {
+            name: "work".parse().unwrap(),
+            color: Color::Blue,
+        };
+        save(&layout, &work).unwrap();
+        let dir = layout.account_dir(&work.name);
+        let open = fs::Permissions::from_mode(0o755);
+        fs::set_permissions(&dir, open.clone()).unwrap();
+        fs::set_permissions(layout.root(), open.clone()).unwrap();
+        // An account folder that is a link to somewhere else: its target is not ours.
+        let elsewhere = tmp.path().join("elsewhere");
+        fs::create_dir(&elsewhere).unwrap();
+        fs::write(elsewhere.join("account.toml"), "color = \"blue\"\n").unwrap();
+        fs::set_permissions(&elsewhere, open).unwrap();
+        std::os::unix::fs::symlink(&elsewhere, layout.root().join("linked")).unwrap();
+
+        keep_private(&layout);
+
+        let mode = |p: &std::path::Path| fs::metadata(p).unwrap().permissions().mode() & 0o777;
+        assert_eq!(mode(layout.root().as_path()), 0o700);
+        assert_eq!(mode(&dir), 0o700);
+        assert_eq!(mode(&elsewhere), 0o755);
     }
 
     #[test]

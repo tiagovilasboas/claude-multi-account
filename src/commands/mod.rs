@@ -16,7 +16,7 @@ use std::path::{Path, PathBuf};
 use anyhow::{Context, Result};
 use clap::{Parser, Subcommand};
 
-use crate::account::{AccountName, Color, Layout};
+use crate::account::{store, AccountName, Color, Layout};
 
 #[derive(Parser)]
 #[command(
@@ -77,6 +77,7 @@ enum Command {
 
 pub fn run(cli: Cli) -> Result<()> {
     let layout = Layout::for_current_user()?;
+    store::keep_private(&layout);
     // The guard is a login item that every command keeps installed while an account exists,
     // so an upgrade needs no extra step. `add` does it after creating the account.
     // A build run from a source tree must not become the login item.
