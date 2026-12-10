@@ -6,7 +6,7 @@
 
 <picture>
   <source media="(max-width: 600px)" srcset="docs/art/cover/cover-phone.webp">
-  <img src="docs/art/cover/cover.webp" width="1280" alt="A Mac with two Claude Desktop windows open side by side, Personal and Work, each with its own icon in the title bar; a terminal runs claude-work; the Dock shows four Claude icons: the default orange one, then graphite, steel and near white, one per account.">
+  <img src="docs/art/cover/cover.webp" width="1280" alt="A Mac with two Claude Desktop windows open side by side, Personal and Work, each with its own icon in the title bar; a terminal runs claude-work; the Dock shows four Claude icons: the default orange one, then blue, green and yellow, one per account.">
 </picture>
 
 *Unofficial · not affiliated with Anthropic*

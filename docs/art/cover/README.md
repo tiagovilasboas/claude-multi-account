@@ -2,7 +2,7 @@
 
 `cover.svg` (desktop) and `cover-phone.svg` (phone) are drawn by hand: a Mac with two Claude Desktop windows on different accounts, a terminal on `claude-work`, and a Dock with one icon per account.
 
-The app icons inside them are what `cma` produces: Claude's icon as macOS renders it, read from the Claude.app installed on the author's Mac and recoloured with cma's own tint (orange is the untouched default account, then graphite, steel and mist). They are embedded as PNG so the SVG is self-contained. The Claude icon belongs to Anthropic; this project is not affiliated with Anthropic.
+The app icons inside them are what `cma` produces: Claude's icon as macOS renders it, read from the Claude.app installed on the author's Mac and recoloured with cma's own tint (orange is the untouched default account, then blue, green and yellow). They are embedded as PNG so the SVG is self-contained. The Claude icon belongs to Anthropic; this project is not affiliated with Anthropic.
 
 Export after editing an SVG (needs rsvg-convert and cwebp):
 
