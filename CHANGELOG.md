@@ -4,6 +4,8 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 
 ## [Unreleased]
 
+## [0.1.7] - 2026-12-10
+
 ### Fixed
 
 - Opening an account while its app runs no longer replaces the app under it when Claude.app
@@ -110,7 +112,8 @@ First release. macOS only.
 - Release builds: a universal (Apple silicon and Intel) binary attached to each GitHub release.
 - README cover: a Mac with two accounts open side by side and one Dock icon per account, with a phone cut (`docs/art/cover`).
 
-[Unreleased]: https://github.com/tiagovilasboas/claude-multi-account/compare/v0.1.6...HEAD
+[Unreleased]: https://github.com/tiagovilasboas/claude-multi-account/compare/v0.1.7...HEAD
+[0.1.7]: https://github.com/tiagovilasboas/claude-multi-account/compare/v0.1.6...v0.1.7
 [0.1.6]: https://github.com/tiagovilasboas/claude-multi-account/compare/v0.1.5...v0.1.6
 [0.1.5]: https://github.com/tiagovilasboas/claude-multi-account/compare/v0.1.4...v0.1.5
 [0.1.4]: https://github.com/tiagovilasboas/claude-multi-account/compare/v0.1.3...v0.1.4
