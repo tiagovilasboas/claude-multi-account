@@ -71,6 +71,7 @@ cma add work --color blue     # launcher em ~/Applications, clone e config do Co
 cma open work                # abre o Claude Desktop dessa conta: faça login uma vez
 cma code work                # Claude Code nessa conta: rode /login uma vez
 eval "$(cma shell-init)"     # cria claude-work, claude-clientes... (coloque no ~/.zshrc)
+cma login work               # login com os outros Claude fechados; depois reabre
 cma list                     # contas e quais janelas estão abertas
 cma remove work              # tira do Dock, mantém os logins
 cma remove work --delete-data
@@ -80,10 +81,10 @@ Cores: blue, cyan, green, yellow, graphite, slate, white. Arraste `~/Application
 
 ## Limites conhecidos
 
-- **Faça login com só uma janela do Claude aberta.** O login volta por um link `claude://`; com duas janelas, o macOS pode entregar para a errada.
+- **O link de login pode chegar na janela errada.** O login volta por um link `claude://`, e com várias cópias do Claude abertas é o macOS que escolhe quem recebe. Em dezembro de 2026, o Claude descarta um retorno de Google ou SSO que a janela não iniciou, então esses casos falham sem risco. O link de login por e-mail não é conferido: a janela que receber entra na conta. O `cma login <nome>` evita isso: lista os outros apps do Claude abertos, fecha todos depois da sua confirmação, abre a conta e reabre os outros quando você aperta Enter. Sessões em andamento nos apps fechados param.
 - **O título da janela e o nome no seletor de apps continuam "Claude".** Eles vêm do bundle assinado; mudar quebraria a assinatura. A cor do ícone é o que diferencia as contas.
 - **Um vigia roda em segundo plano.** O atualizador do Claude reabre o app de uma conta sem a pasta de dados dela, e abrir o clone direto faz o mesmo; o app rodaria então no perfil padrão do Claude. O `cma guard`, um item de login que o `cma add` instala, encerra essa instância em cerca de um segundo e reabre a conta do jeito certo. O `cma list` avisa quando o vigia não está rodando. As correções ficam em `~/.claude-accounts/guard.log`.
-- **A aba Code do app Desktop também é por conta.** O app de cada conta inicia com `CLAUDE_CONFIG_DIR` apontando para a pasta de config do Claude Code daquela conta, então a aba Code guarda as sessões ali, junto com o `cma code <nome>`, e não em `~/.claude`. Sessões da aba Code iniciadas antes da 0.1.9 continuam em `~/.claude`, então o app da conta pode não conseguir retomá-las.
+- **A aba Code do app Desktop também é por conta.** O app de cada conta inicia com `CLAUDE_CONFIG_DIR` apontando para a pasta de config do Claude Code daquela conta, então a aba Code guarda as sessões ali, junto com o `cma code <nome>`, e não em `~/.claude`. O primeiro `cma open` de uma conta copia para ela, uma vez, as sessões que já estão em `~/.claude/projects`; depois disso cada conta guarda as suas.
 - **Servidores MCP são por conta.** O Claude Code guarda isso no `.claude.json`, junto com dados da conta, então o `cma` não compartilha.
 - `CLAUDE_CONFIG_DIR` e `--user-data-dir` funcionam hoje, mas a Anthropic não os documenta como recurso de várias contas; uma atualização do Claude pode mudar isso.
 

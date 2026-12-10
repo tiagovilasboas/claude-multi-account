@@ -18,6 +18,7 @@ mod agent;
 mod bundle;
 mod launch_lock;
 mod launcher;
+mod mains;
 mod plan;
 mod process;
 mod throttle;
@@ -69,6 +70,7 @@ pub fn is_running(data_dir: &Path) -> bool {
     process::is_running(data_dir)
 }
 
+pub use mains::{open_app, others, quit, Other, Reopen};
 pub use process::{Folders, Processes};
 
 /// Ends the process `pid` at once.

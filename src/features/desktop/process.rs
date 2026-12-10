@@ -13,9 +13,11 @@ use std::time::{Duration, Instant};
 
 use anyhow::{ensure, Context, Result};
 
-const OPEN: &str = "/usr/bin/open";
+use super::mains::MainProcess;
+
+pub(super) const OPEN: &str = "/usr/bin/open";
 const PS: &str = "/bin/ps";
-const KILL: &str = "/bin/kill";
+pub(super) const KILL: &str = "/bin/kill";
 /// Main Electron process of an app bundle (helpers are `Claude Helper ...` or `--type=`).
 const MAIN_BINARY: &str = "/Contents/MacOS/Claude ";
 const POLL: Duration = Duration::from_millis(100);
@@ -126,6 +128,14 @@ impl Processes {
         }
     }
 
+    /// Every running Claude Desktop main process, of an account or not.
+    pub fn mains(&self) -> Vec<MainProcess> {
+        self.0
+            .iter()
+            .filter_map(|line| MainProcess::parse(line))
+            .collect()
+    }
+
     /// A main process of `clone` runs, on `data_dir` or as a stray.
     pub fn runs_clone(&self, clone: &Path, data_dir: &Path) -> bool {
         self.is_running(data_dir) || !self.strays(clone, data_dir).is_empty()
@@ -170,7 +180,7 @@ pub fn kill(pid: u32) -> Result<()> {
     Ok(())
 }
 
-fn user_data_dir_arg(data_dir: &Path) -> String {
+pub(super) fn user_data_dir_arg(data_dir: &Path) -> String {
     format!("--user-data-dir={}", data_dir.display())
 }
 
@@ -183,7 +193,7 @@ fn is_main_claude_line(line: &str, arg: &str) -> bool {
 }
 
 /// `arg` must be followed by the end of the line or a space, so `desktop` does not match `desktop2`.
-fn has_exact_arg(line: &str, arg: &str) -> bool {
+pub(super) fn has_exact_arg(line: &str, arg: &str) -> bool {
     line.match_indices(arg)
         .any(|(at, _)| matches!(line[at + arg.len()..].chars().next(), None | Some(' ')))
 }

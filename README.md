@@ -79,6 +79,7 @@ cma add work --color blue     # launcher in ~/Applications, clone, Code config
 cma open work                # opens Claude Desktop for that account: sign in once
 cma code work                # Claude Code on that account: run /login once
 eval "$(cma shell-init)"     # adds claude-work, claude-clients... (put it in ~/.zshrc)
+cma login work               # sign in with every other Claude closed, then reopen them
 cma list                     # accounts and which windows are open
 cma remove work              # takes it off the Dock, keeps its sign-ins
 cma remove work --delete-data
@@ -103,10 +104,10 @@ Code layout: `src/account` is the domain (names, colours, paths, the folder regi
 
 ## Known limits
 
-- **Sign in with one Claude window open.** Desktop sign-in returns through a `claude://` link; with two windows open, macOS may hand it to the wrong one.
+- **A sign-in link can reach the wrong window.** Desktop sign-in returns through a `claude://` link, and with several copies of Claude open macOS picks which one gets it. As of December 2026 Claude drops a Google or SSO return that the window did not start, so those fail safely. An email sign-in link is not checked: the window that receives it signs in. `cma login <name>` avoids this: it lists the other open Claude apps, quits them after you confirm, opens the account, and reopens the others when you press Enter. Sessions running in the apps it quits stop.
 - **The window title and the app switcher label still say "Claude".** They come from the signed bundle; changing them would break the signature. The icon colour is how you tell accounts apart.
 - **A guard runs in the background.** Claude's updater reopens an account's app without its data folder, and so does opening the clone directly; the app would then run on your default Claude profile. `cma guard`, a login item that `cma add` installs, ends that instance within about a second and reopens the account correctly. `cma list` warns when the guard is not running. Corrections are logged in `~/.claude-accounts/guard.log`.
-- **The Desktop app's Code tab is per account too.** Each account's app starts with `CLAUDE_CONFIG_DIR` set to that account's Claude Code config dir, so its Code tab keeps its sessions there, next to `cma code <name>`, instead of in `~/.claude`. Code tab sessions started before 0.1.9 stay in `~/.claude`, so the account's app may no longer be able to resume them.
+- **The Desktop app's Code tab is per account too.** Each account's app starts with `CLAUDE_CONFIG_DIR` set to that account's Claude Code config dir, so its Code tab keeps its sessions there, next to `cma code <name>`, instead of in `~/.claude`. The first `cma open` of an account copies the sessions already in `~/.claude/projects` into it, once; from then on each account keeps its own.
 - **MCP servers are per account.** Claude Code keeps them in `.claude.json`, which carries account state, so `cma` does not share it.
 - `CLAUDE_CONFIG_DIR` and `--user-data-dir` work today but are not documented by Anthropic as multi-account features; a Claude update could change them.
 
