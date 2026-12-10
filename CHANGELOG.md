@@ -4,6 +4,8 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 
 ## [Unreleased]
 
+## [0.1.11] - 2026-12-10
+
 ### Fixed
 
 - Since 0.1.9 the Code tab of an account's app showed "could not find the messages of this
@@ -151,7 +153,8 @@ First release. macOS only.
 - Release builds: a universal (Apple silicon and Intel) binary attached to each GitHub release.
 - README cover: a Mac with two accounts open side by side and one Dock icon per account, with a phone cut (`docs/art/cover`).
 
-[Unreleased]: https://github.com/tiagovilasboas/claude-multi-account/compare/v0.1.10...HEAD
+[Unreleased]: https://github.com/tiagovilasboas/claude-multi-account/compare/v0.1.11...HEAD
+[0.1.11]: https://github.com/tiagovilasboas/claude-multi-account/compare/v0.1.10...v0.1.11
 [0.1.10]: https://github.com/tiagovilasboas/claude-multi-account/compare/v0.1.9...v0.1.10
 [0.1.9]: https://github.com/tiagovilasboas/claude-multi-account/compare/v0.1.8...v0.1.9
 [0.1.8]: https://github.com/tiagovilasboas/claude-multi-account/compare/v0.1.7...v0.1.8
