@@ -4,6 +4,8 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 
 ## [Unreleased]
 
+## [0.1.6] - 2026-12-10
+
 ### Fixed
 
 - After an upgrade the guard kept running the old version until the next login. The first
@@ -74,7 +76,8 @@ First release. macOS only.
 - Release builds: a universal (Apple silicon and Intel) binary attached to each GitHub release.
 - README cover: a Mac with two accounts open side by side and one Dock icon per account, with a phone cut (`docs/art/cover`).
 
-[Unreleased]: https://github.com/tiagovilasboas/claude-multi-account/compare/v0.1.5...HEAD
+[Unreleased]: https://github.com/tiagovilasboas/claude-multi-account/compare/v0.1.6...HEAD
+[0.1.6]: https://github.com/tiagovilasboas/claude-multi-account/compare/v0.1.5...v0.1.6
 [0.1.5]: https://github.com/tiagovilasboas/claude-multi-account/compare/v0.1.4...v0.1.5
 [0.1.4]: https://github.com/tiagovilasboas/claude-multi-account/compare/v0.1.3...v0.1.4
 [0.1.3]: https://github.com/tiagovilasboas/claude-multi-account/compare/v0.1.2...v0.1.3
