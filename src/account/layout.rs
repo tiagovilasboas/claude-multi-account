@@ -10,6 +10,8 @@
 //! ~/.claude-accounts/<name>/desktop/           Claude Desktop data (--user-data-dir)
 //! ~/.claude-accounts/<name>/code/              Claude Code config (CLAUDE_CONFIG_DIR)
 //! ~/Applications/Claude <Name>.app             launcher to pin in the Dock
+//! ~/.claude-accounts/guard.log                 what the guard corrected
+//! ~/Library/LaunchAgents/<label>.plist         login item that runs the guard
 //! ```
 
 use std::path::PathBuf;
@@ -62,6 +64,17 @@ impl Layout {
 
     pub fn launcher(&self, name: &AccountName) -> PathBuf {
         self.home.join("Applications").join(app_name(name))
+    }
+
+    /// The launchd agent file named `<label>.plist`.
+    pub fn launch_agent(&self, label: &str) -> PathBuf {
+        self.home
+            .join("Library/LaunchAgents")
+            .join(format!("{label}.plist"))
+    }
+
+    pub fn guard_log(&self) -> PathBuf {
+        self.root().join("guard.log")
     }
 
     /// The Claude Code config every account shares skills, agents and memory from.

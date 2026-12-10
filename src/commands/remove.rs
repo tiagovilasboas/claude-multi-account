@@ -34,6 +34,9 @@ pub fn run(layout: &Layout, name: &AccountName, delete_data: bool, yes: bool) ->
         bail!("not deleted");
     }
     store::delete(layout, name)?;
+    if store::list(layout)?.is_empty() {
+        desktop::remove_guard_agent(layout)?;
+    }
     println!("Deleted {}", layout.account_dir(name).display());
     Ok(())
 }
