@@ -14,7 +14,7 @@ use std::time::{Duration, Instant};
 
 use anyhow::Result;
 
-use super::launch::{self, Refresh};
+use super::launch;
 use crate::account::{store, Account, Layout};
 use crate::features::desktop::{self, Processes, Throttle};
 
@@ -77,23 +77,30 @@ fn sweep(layout: &Layout, throttle: &mut Throttle) {
     }
 }
 
-/// True when a stray was ended. `launch::open` does the work under the account's lock, so
-/// the guard and a `cma open` at the same moment cannot both start the account.
+/// True when the account counts against the throttle: a stray was ended, or the attempt
+/// failed (retrying twice a second would flood the log).
 fn correct(layout: &Layout, account: &Account) -> bool {
     let name = &account.name;
-    match launch::open(layout, account, Refresh::BestEffort) {
-        Ok(ended) => {
-            for pid in &ended {
-                eprintln!("guard: '{name}' was opened without its data folder; ended pid {pid}");
-            }
-            if !ended.is_empty() {
-                eprintln!("guard: '{name}' is open on its own data folder");
-            }
-            !ended.is_empty()
-        }
+    let corrected = match launch::correct(layout, account) {
+        // Another `cma` is opening the account and ends the stray itself.
+        Ok(None) => return false,
+        Ok(Some(corrected)) => corrected,
         Err(err) => {
             eprintln!("guard: could not correct '{name}': {err:#}");
-            // Counted as a correction: retrying twice a second would flood the log.
+            return true;
+        }
+    };
+    for pid in &corrected.ended {
+        eprintln!("guard: '{name}' was opened without its data folder; ended pid {pid}");
+    }
+    match corrected.reopened {
+        Ok(()) if corrected.ended.is_empty() => false,
+        Ok(()) => {
+            eprintln!("guard: '{name}' is open on its own data folder");
+            true
+        }
+        Err(err) => {
+            eprintln!("guard: could not reopen '{name}': {err:#}");
             true
         }
     }
