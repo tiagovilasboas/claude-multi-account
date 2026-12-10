@@ -25,6 +25,15 @@ pub fn run(layout: &Layout, name: &AccountName, yes: bool) -> Result<()> {
         return Ok(());
     }
 
+    // Quitting the app this shell runs in would end cma before it reopens anything.
+    let ancestors = desktop::ancestors();
+    if let Some(host) = others.iter().find(|o| ancestors.contains(&o.pid)) {
+        bail!(
+            "this shell runs inside {}, which cma login would quit; run it from Terminal",
+            label(&host.reopen)
+        );
+    }
+
     println!("To sign in to '{name}', cma quits every other Claude and reopens it afterwards:");
     for other in &others {
         println!("  - {}", label(&other.reopen));
@@ -50,7 +59,10 @@ pub fn run(layout: &Layout, name: &AccountName, yes: bool) -> Result<()> {
 
 fn quit_all(others: &[Other]) -> Result<()> {
     for other in others {
-        desktop::quit(other.pid)?;
+        // One that is already gone is no failure; the wait below tells what is left.
+        if let Err(err) = desktop::quit(other.pid) {
+            eprintln!("cma: {err:#}");
+        }
     }
     let pids: Vec<u32> = others.iter().map(|o| o.pid).collect();
     let all_gone = Processes::wait_for(QUIT, |now| {

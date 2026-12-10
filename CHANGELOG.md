@@ -9,7 +9,8 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 - `cma login <name>`: signs in to one account with every other Claude closed, so the
   `claude://` sign-in link cannot land in another window. It lists the other running
   Claude apps, quits them after a confirmation (`--yes` skips it), opens the account, and
-  reopens the others when you press Enter.
+  reopens the others when you press Enter. It refuses to run from a shell inside a Claude
+  app it would quit.
 
 ### Changed
 

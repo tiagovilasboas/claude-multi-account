@@ -16,7 +16,7 @@ use anyhow::{ensure, Context, Result};
 use super::mains::MainProcess;
 
 pub(super) const OPEN: &str = "/usr/bin/open";
-const PS: &str = "/bin/ps";
+pub(super) const PS: &str = "/bin/ps";
 pub(super) const KILL: &str = "/bin/kill";
 /// Main Electron process of an app bundle (helpers are `Claude Helper ...` or `--type=`).
 const MAIN_BINARY: &str = "/Contents/MacOS/Claude ";

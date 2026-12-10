@@ -10,7 +10,7 @@ use std::process::Command;
 
 use anyhow::{ensure, Context, Result};
 
-use super::process::{has_exact_arg, user_data_dir_arg, KILL, OPEN};
+use super::process::{has_exact_arg, user_data_dir_arg, KILL, OPEN, PS};
 use crate::account::{Account, AccountName, Layout};
 
 /// Main binary inside an app bundle.
@@ -125,6 +125,26 @@ fn classify(main: &MainProcess, known: &[Known]) -> Reopen {
     }
 }
 
+/// The processes this one descends from, nearest first. A shell inside a Claude app (its
+/// terminal pane, a Code session) has that app among them, and dies with it.
+pub fn ancestors() -> Vec<u32> {
+    let mut chain = Vec::new();
+    let mut pid = std::os::unix::process::parent_id();
+    while pid > 1 && !chain.contains(&pid) {
+        chain.push(pid);
+        pid = parent_of(pid).unwrap_or(0);
+    }
+    chain
+}
+
+fn parent_of(pid: u32) -> Option<u32> {
+    let out = Command::new(PS)
+        .args(["-o", "ppid=", "-p", &pid.to_string()])
+        .output()
+        .ok()?;
+    String::from_utf8_lossy(&out.stdout).trim().parse().ok()
+}
+
 /// Asks `pid` to quit, as Cmd-Q would: the app closes its windows and saves its state.
 pub fn quit(pid: u32) -> Result<()> {
     let status = Command::new(KILL)
@@ -158,6 +178,13 @@ mod tests {
 
     fn main_of(line: &str) -> MainProcess {
         MainProcess::parse(line).unwrap()
+    }
+
+    #[test]
+    fn ancestors_start_at_the_parent_and_end() {
+        let chain = ancestors();
+        assert_eq!(chain.first(), Some(&std::os::unix::process::parent_id()));
+        assert!(!chain.contains(&std::process::id()) && !chain.contains(&1));
     }
 
     #[test]

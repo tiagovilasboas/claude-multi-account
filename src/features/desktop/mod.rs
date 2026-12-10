@@ -70,7 +70,7 @@ pub fn is_running(data_dir: &Path) -> bool {
     process::is_running(data_dir)
 }
 
-pub use mains::{open_app, others, quit, Other, Reopen};
+pub use mains::{ancestors, open_app, others, quit, Other, Reopen};
 pub use process::{Folders, Processes};
 
 /// Ends the process `pid` at once.
