@@ -36,7 +36,7 @@ Eu uso o Claude com mais de uma conta: o meu plano pessoal e outras de trabalho.
 ### O que cobre
 
 - **Claude Desktop por conta:** janela, login e chats próprios, abertos ao mesmo tempo que os das outras.
-- **Claude Code por conta:** login próprio, com `cma code <nome>` ou `claude-<nome>`.
+- **Claude Code por conta:** login próprio, com `cma code <nome>` ou `claude-<nome>`, e na aba Code do app Desktop.
 - **Um ícone por conta** no Dock e no Cmd-Tab, em uma de sete cores; o seu Claude padrão continua laranja.
 - **Um setup para todas as contas:** skills, agents, commands, hooks, plugins, `settings.json` e `CLAUDE.md` vêm do seu `~/.claude`.
 - **Atualizações do Claude:** a cópia de cada conta se atualiza na próxima vez que você abre.
@@ -78,6 +78,16 @@ cma remove work --delete-data
 ```
 
 Cores: blue, cyan, green, yellow, graphite, slate, white. Arraste `~/Applications/Claude Work.app` para o Dock.
+
+## Novidades
+
+As últimas versões, em resumo. A lista completa está no [CHANGELOG](CHANGELOG.md) (em inglês).
+
+- **0.1.12:** o `cma login <nome>` faz o login de uma conta com os outros Claude fechados e depois reabre todos, para o link de login não cair em outra janela. Os pacotes de release agora têm atestado de procedência (`gh attestation verify`).
+- **0.1.11:** o primeiro `cma open` de uma conta copia para ela as sessões da aba Code que já estavam em `~/.claude/projects`, então as sessões antigas mantêm as mensagens.
+- **0.1.9:** a aba Code do app Desktop é por conta: o app de cada conta guarda as sessões e o login do Claude Code na pasta de config da própria conta.
+- **0.1.7 e 0.1.8:** abrir uma conta é seguro em corridas (duas aberturas ao mesmo tempo, uma atualização no meio), um app em execução nunca é substituído, e as pastas das contas são privadas do seu usuário (modo 700).
+- **0.1.5 e 0.1.6:** o vigia se instala sozinho como item de login e reinicia quando o `cma` é atualizado.
 
 ## Limites conhecidos
 
