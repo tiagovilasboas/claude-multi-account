@@ -38,5 +38,12 @@ pub fn run(layout: &Layout) -> Result<()> {
             shown
         );
     }
+    if !desktop::guard_agent_is_loaded() {
+        println!();
+        println!(
+            "Guard: NOT running. A Claude update can reopen an account on the default profile."
+        );
+        println!("Start it with: cma add <name>");
+    }
     Ok(())
 }

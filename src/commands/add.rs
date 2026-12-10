@@ -29,6 +29,7 @@ pub fn run(
     launch::refresh_clone(layout, &account, true)?;
     desktop::write_launcher(&layout.launcher(name), &account, cma_bin)?;
     launch::tint_launcher(layout, &account)?;
+    super::guard::ensure_agent(layout, cma_bin);
 
     let verb = if existing.is_some() {
         "Updated"

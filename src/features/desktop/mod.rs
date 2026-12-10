@@ -3,7 +3,8 @@
 
 //! Claude Desktop per account: an APFS clone of Claude.app (so the running window
 //! shows the account's tinted icon in the Dock and Cmd-Tab), its own
-//! `--user-data-dir`, and a launcher app to pin in the Dock.
+//! `--user-data-dir`, a launcher app to pin in the Dock, and a guard that puts an
+//! instance started without its data folder back on it.
 //!
 //! CONTRACT (owned by the desktop slice; signatures are fixed, bodies are not).
 
@@ -13,6 +14,7 @@ use anyhow::Result;
 
 use crate::account::{Account, Layout};
 
+mod agent;
 mod bundle;
 mod launcher;
 mod process;
@@ -53,4 +55,29 @@ pub fn spawn(clone: &Path, data_dir: &Path) -> Result<()> {
 /// True when a Claude main process runs with this `--user-data-dir`.
 pub fn is_running(data_dir: &Path) -> bool {
     process::is_running(data_dir)
+}
+
+pub use process::Processes;
+
+/// Ends the process `pid` at once.
+pub fn kill(pid: u32) -> Result<()> {
+    process::kill(pid)
+}
+
+/// Make `cma guard` a login item of this user and start it; a no-op when it already runs.
+pub fn ensure_guard_agent(layout: &Layout, cma_bin: &Path) -> Result<()> {
+    agent::ensure_running(
+        &layout.launch_agent(agent::LABEL),
+        cma_bin,
+        &layout.guard_log(),
+    )
+}
+
+pub fn guard_agent_is_loaded() -> bool {
+    agent::is_loaded()
+}
+
+/// Stop the guard and remove its login item.
+pub fn remove_guard_agent(layout: &Layout) -> Result<()> {
+    agent::remove(&layout.launch_agent(agent::LABEL))
 }

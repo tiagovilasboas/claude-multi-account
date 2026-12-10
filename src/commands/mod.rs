@@ -5,6 +5,7 @@
 
 mod add;
 mod code;
+mod guard;
 mod launch;
 mod list;
 mod remove;
@@ -65,6 +66,13 @@ enum Command {
     /// Used by the Dock launcher: refresh the clone if Claude updated, then open it
     #[command(hide = true)]
     Launch { name: AccountName },
+    /// Run by the login item: put an account opened without its data folder back on it
+    #[command(hide = true)]
+    Guard {
+        /// Check once and exit
+        #[arg(long)]
+        once: bool,
+    },
 }
 
 pub fn run(cli: Cli) -> Result<()> {
@@ -72,7 +80,10 @@ pub fn run(cli: Cli) -> Result<()> {
     match cli.command {
         Command::Add { name, color } => add::run(&layout, &name, color, &self_path()?),
         Command::List => list::run(&layout),
-        Command::Open { name } | Command::Launch { name } => launch::run(&layout, &name),
+        Command::Open { name } | Command::Launch { name } => {
+            launch::run(&layout, &name, &self_path()?)
+        }
+        Command::Guard { once } => guard::run(&layout, once),
         Command::Code { name, args } => code::run(&layout, &name, &args),
         Command::ShellInit => code::shell_init(&layout, &self_path()?),
         Command::Remove {
