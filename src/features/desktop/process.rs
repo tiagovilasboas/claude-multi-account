@@ -16,16 +16,21 @@ const KILL: &str = "/bin/kill";
 /// Main Electron process of an app bundle (helpers are `Claude Helper ...` or `--type=`).
 const MAIN_BINARY: &str = "/Contents/MacOS/Claude ";
 
+/// Starts `clone` on `data_dir`. When the account is already open, its window comes to the
+/// front instead: Claude does not stop a second instance on the same data folder.
 pub fn spawn(clone: &Path, data_dir: &Path) -> Result<()> {
     fs::create_dir_all(data_dir).with_context(|| format!("creating {}", data_dir.display()))?;
-    let status = Command::new(OPEN)
-        .arg("-n")
-        .arg("-a")
-        .arg(clone)
-        .arg("--args")
-        .arg(user_data_dir_arg(data_dir))
-        .status()
-        .with_context(|| format!("running {OPEN}"))?;
+    let mut open = Command::new(OPEN);
+    if is_running(data_dir) {
+        open.arg("-a").arg(clone);
+    } else {
+        open.arg("-n")
+            .arg("-a")
+            .arg(clone)
+            .arg("--args")
+            .arg(user_data_dir_arg(data_dir));
+    }
+    let status = open.status().with_context(|| format!("running {OPEN}"))?;
     ensure!(
         status.success(),
         "open exited with {status} for {}",

@@ -47,7 +47,7 @@ pub fn remove_launcher(launcher: &Path) -> Result<()> {
     launcher::remove_bundle(launcher)
 }
 
-/// Start a new instance of `clone` with `--user-data-dir=<data_dir>`.
+/// Start `clone` with `--user-data-dir=<data_dir>`, or bring it to the front when it is open.
 pub fn spawn(clone: &Path, data_dir: &Path) -> Result<()> {
     process::spawn(clone, data_dir)
 }

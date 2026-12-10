@@ -33,7 +33,11 @@ pub fn run(layout: &Layout, once: bool) -> Result<()> {
 }
 
 /// Install the guard as a login item. A failure is a warning: the account still opens.
+/// A no-op without accounts.
 pub fn ensure_agent(layout: &Layout, cma_bin: &Path) {
+    if !store::list(layout).is_ok_and(|accounts| !accounts.is_empty()) {
+        return;
+    }
     if let Err(err) = desktop::ensure_guard_agent(layout, cma_bin) {
         eprintln!("cma: warning: the guard is not running ({err:#}).");
         eprintln!("cma: without it, a Claude update can reopen an account on the default profile.");
@@ -69,9 +73,8 @@ fn correct(layout: &Layout, account: &Account, processes: &Processes) {
             Err(err) => eprintln!("guard: could not end pid {pid} of '{name}': {err:#}"),
         }
     }
-    if processes.is_running(&data_dir) {
-        return;
-    }
+    // Look again once the stray is gone: `cma open` may have started the account meanwhile,
+    // and `launch::open` only brings an open account to the front.
     thread::sleep(SETTLE);
     match launch::open(layout, account) {
         Ok(()) => eprintln!("guard: reopened '{name}' on its own data folder"),
