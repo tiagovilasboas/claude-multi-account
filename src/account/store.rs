@@ -79,7 +79,7 @@ mod tests {
         };
         let home = Account {
             name: "home".parse().unwrap(),
-            color: Color::Silver,
+            color: Color::Yellow,
         };
         save(&layout, &work).unwrap();
         save(&layout, &home).unwrap();

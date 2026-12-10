@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Tiago Vilas Boas.
 // SPDX-License-Identifier: MIT
 
-//! Icon shades, graphite to white, that tell accounts apart in the Dock and the app switcher.
+//! Icon colours, four sober primaries and three monochromes, that tell accounts apart in the Dock and the app switcher.
 
 use std::fmt;
 use std::str::FromStr;
@@ -12,38 +12,39 @@ use serde::{Deserialize, Serialize};
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Color {
+    Blue,
+    Cyan,
+    Green,
+    Yellow,
     Graphite,
-    Charcoal,
+    /// Also what the dark greys of the first palette are read as.
+    #[serde(alias = "charcoal", alias = "steel")]
     Slate,
-    Steel,
-    Ash,
-    Silver,
-    Mist,
+    /// Also what the light greys of the first palette are read as.
+    #[serde(alias = "ash", alias = "silver", alias = "mist")]
     White,
 }
 
 impl Color {
-    /// From darkest to lightest: a graphite-to-white scale.
-    pub const ALL: [Color; 8] = [
+    /// Four sober primaries, then the monochromes from dark to light.
+    pub const ALL: [Color; 7] = [
+        Color::Blue,
+        Color::Cyan,
+        Color::Green,
+        Color::Yellow,
         Color::Graphite,
-        Color::Charcoal,
         Color::Slate,
-        Color::Steel,
-        Color::Ash,
-        Color::Silver,
-        Color::Mist,
         Color::White,
     ];
 
     pub fn rgb(self) -> [u8; 3] {
         match self {
+            Color::Blue => [0x2B, 0x5F, 0xC7],
+            Color::Cyan => [0x1F, 0x9A, 0xB8],
+            Color::Green => [0x2F, 0x94, 0x5A],
+            Color::Yellow => [0xE0, 0xAE, 0x2B],
             Color::Graphite => [0x26, 0x28, 0x2C],
-            Color::Charcoal => [0x3D, 0x40, 0x47],
-            Color::Slate => [0x57, 0x5B, 0x64],
-            Color::Steel => [0x7A, 0x7F, 0x89],
-            Color::Ash => [0xA3, 0xA7, 0xAE],
-            Color::Silver => [0xC9, 0xCC, 0xD1],
-            Color::Mist => [0xE6, 0xE7, 0xEA],
+            Color::Slate => [0x4A, 0x4E, 0x57],
             Color::White => [0xFF, 0xFF, 0xFF],
         }
     }
@@ -69,13 +70,12 @@ impl Color {
 
     fn as_str(self) -> &'static str {
         match self {
+            Color::Blue => "blue",
+            Color::Cyan => "cyan",
+            Color::Green => "green",
+            Color::Yellow => "yellow",
             Color::Graphite => "graphite",
-            Color::Charcoal => "charcoal",
             Color::Slate => "slate",
-            Color::Steel => "steel",
-            Color::Ash => "ash",
-            Color::Silver => "silver",
-            Color::Mist => "mist",
             Color::White => "white",
         }
     }
@@ -88,7 +88,7 @@ impl FromStr for Color {
         let wanted = raw.trim().to_ascii_lowercase();
         match Color::ALL.into_iter().find(|c| c.as_str() == wanted) {
             Some(c) => Ok(c),
-            None => bail!("unknown colour '{raw}'; use one of: graphite, charcoal, slate, steel, ash, silver, mist, white"),
+            None => bail!("unknown colour '{raw}'; use one of: blue, cyan, green, yellow, graphite, slate, white"),
         }
     }
 }
@@ -109,6 +109,31 @@ mod tests {
             assert_eq!(c.to_string().parse::<Color>().unwrap(), c);
         }
         assert!("red".parse::<Color>().is_err());
+    }
+
+    #[test]
+    fn greys_of_the_first_palette_still_load() {
+        #[derive(Deserialize)]
+        struct Meta {
+            color: Color,
+        }
+        let read = |name: &str| {
+            toml::from_str::<Meta>(&format!("color = \"{name}\""))
+                .unwrap()
+                .color
+        };
+        assert_eq!(read("charcoal"), Color::Slate);
+        assert_eq!(read("steel"), Color::Slate);
+        assert_eq!(read("ash"), Color::White);
+        assert_eq!(read("silver"), Color::White);
+        assert_eq!(read("mist"), Color::White);
+        assert_eq!(read("blue"), Color::Blue);
+    }
+
+    #[test]
+    fn light_colours_get_a_dark_star() {
+        assert_eq!(Color::Yellow.mark_rgb(), Color::Graphite.rgb());
+        assert_eq!(Color::Cyan.mark_rgb(), [0xFF, 0xFF, 0xFF]);
     }
 
     #[test]
