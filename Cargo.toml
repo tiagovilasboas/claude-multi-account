@@ -15,6 +15,8 @@ name = "cma"
 path = "src/main.rs"
 
 [dependencies]
+# SIGPIPE in main, and flock(2) for the launch lock (std File::lock needs Rust 1.89; MSRV is 1.80).
+libc = "0.2"
 anyhow = "1"
 clap = { version = "4.6", features = ["derive"] }
 serde = { version = "1", features = ["derive"] }
@@ -26,8 +28,6 @@ image = { version = "0.25", default-features = false, features = ["png"] }
 objc2 = "0.6"
 objc2-foundation = { version = "0.3", features = ["NSString", "NSDictionary", "NSGeometry", "NSData"] }
 objc2-app-kit = { version = "0.3", features = ["NSWorkspace", "NSImage", "NSImageRep", "NSBitmapImageRep", "NSGraphicsContext", "NSGraphics"] }
-# flock(2) for the per-account launch lock (std's File::lock needs Rust 1.89; MSRV is 1.80).
-libc = "0.2"
 
 [dev-dependencies]
 tempfile = "3"
