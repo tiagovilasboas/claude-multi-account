@@ -11,6 +11,9 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 - Account icons looked smaller than other apps in the Dock. The icon is now captured from
   macOS at each size it is stored in (16 to 1024) instead of once at 1024 and scaled down,
   which faded the rim and dropped the shadow at Dock sizes.
+- The launcher in `~/Applications` had a blank app icon in the Dock, Spotlight and Launchpad.
+  It now carries the account's icon, like the running app.
+- At 16 and 32px (lists, Spotlight rows) the icon's soft edge and shadow turned white.
 
 ## [0.1.0] - 2026-12-09
 
