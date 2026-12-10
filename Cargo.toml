@@ -1,6 +1,6 @@
 [package]
 name = "claude-multi-account"
-version = "0.1.5"
+version = "0.1.6"
 edition = "2021"
 rust-version = "1.80"
 description = "Run several Claude accounts side by side on macOS: Claude Desktop and Claude Code, one Dock icon per account. Unofficial."
