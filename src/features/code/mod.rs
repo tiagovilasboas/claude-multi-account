@@ -9,6 +9,10 @@
 //! set. It carries account state, so it is never copied or linked. Add MCP
 //! servers per account, or through the shared `settings.json`.
 
+mod adopt;
+
+pub use adopt::adopt_sessions;
+
 use std::ffi::OsString;
 use std::fs;
 use std::os::unix::fs::symlink;
