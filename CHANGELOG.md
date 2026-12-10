@@ -4,6 +4,8 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 
 ## [Unreleased]
 
+## [0.1.5] - 2026-12-10
+
 ### Fixed
 
 - The guard now installs itself: every `cma` command keeps it running while an account
@@ -67,7 +69,8 @@ First release. macOS only.
 - Release builds: a universal (Apple silicon and Intel) binary attached to each GitHub release.
 - README cover: a Mac with two accounts open side by side and one Dock icon per account, with a phone cut (`docs/art/cover`).
 
-[Unreleased]: https://github.com/tiagovilasboas/claude-multi-account/compare/v0.1.4...HEAD
+[Unreleased]: https://github.com/tiagovilasboas/claude-multi-account/compare/v0.1.5...HEAD
+[0.1.5]: https://github.com/tiagovilasboas/claude-multi-account/compare/v0.1.4...v0.1.5
 [0.1.4]: https://github.com/tiagovilasboas/claude-multi-account/compare/v0.1.3...v0.1.4
 [0.1.3]: https://github.com/tiagovilasboas/claude-multi-account/compare/v0.1.2...v0.1.3
 [0.1.2]: https://github.com/tiagovilasboas/claude-multi-account/compare/v0.1.1...v0.1.2
