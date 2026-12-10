@@ -15,6 +15,7 @@ name = "cma"
 path = "src/main.rs"
 
 [dependencies]
+# SIGPIPE in main, and flock(2) for the launch lock (std File::lock needs Rust 1.89; MSRV is 1.80).
 libc = "0.2"
 anyhow = "1"
 clap = { version = "4.6", features = ["derive"] }

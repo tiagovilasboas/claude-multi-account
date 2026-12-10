@@ -6,6 +6,24 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 
 ### Fixed
 
+- Opening an account while its app runs no longer replaces the app under it when Claude.app
+  is newer: the window only comes to the front. The app is brought up to date at its next start.
+- Opening an account while its app was quitting could start it on the default profile, the one
+  Claude.app uses. It now always starts on the account's own data folder.
+- Two quick clicks on the launcher, or `cma open` right as the guard reopened the account,
+  could start the account twice. One launch per account now runs at a time.
+- After Claude updated itself inside an account's app, the account's Dock icon went back to
+  Claude's own and stayed that way. It is drawn again the next time the account is opened.
+- When the guard could not bring an account's app up to date (Claude.app missing, a copy
+  failure), it ended the wrong instance and left the account closed. It now reopens the app
+  it has.
+- `cma open` and the launcher now end an instance of the account's app that runs without
+  its data folder before opening the account, as the guard does. Before, they brought that
+  window to the front.
+- A stuck `cma open` can no longer stop the guard: it waits at most 15 seconds for another
+  launch of the same account.
+- The guard no longer ends and reopens one account in a loop: after a correction it leaves
+  that account alone for 20 seconds and logs once that it will retry.
 - `cma remove --delete-data` asks for confirmation before it removes anything. Answering no
   used to leave the account without its launcher and app.
 - `cma remove` also refuses while the account's app runs without its data folder.

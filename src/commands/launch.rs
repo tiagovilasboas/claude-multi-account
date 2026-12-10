@@ -3,32 +3,89 @@
 
 //! `cma open` / the Dock launcher: keep the clone in step with Claude.app, then open it.
 
-use anyhow::{anyhow, Result};
+use std::path::Path;
+use std::time::Duration;
+
+use anyhow::{anyhow, bail, Result};
 
 use crate::account::{store, Account, AccountName, Layout};
-use crate::features::{desktop, icon};
+use crate::features::desktop::{self, OpenPlan, Processes};
+use crate::features::icon;
+
+/// How long a launch waits for the new instance to show up before it lets go of the lock.
+const APPEAR: Duration = Duration::from_secs(5);
+/// Longest wait for an ended stray to leave the process table.
+const GONE: Duration = Duration::from_secs(2);
+/// Longest wait for another `cma` that is opening the same account. A first launch clones
+/// Claude.app and draws the icon, which takes a few seconds.
+const LOCK_WAIT: Duration = Duration::from_secs(15);
+
+/// What a failed clone refresh does to opening the account.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Refresh {
+    /// The error is returned and the account is not opened.
+    Required,
+    /// The error is logged and the clone opens as it is, if there is one (the guard).
+    BestEffort,
+}
 
 pub fn run(layout: &Layout, name: &AccountName) -> Result<()> {
     let account = store::load(layout, name)?;
-    open(layout, &account)
+    open(layout, &account, Refresh::Required).map(drop)
 }
 
-/// Refresh the clone and start it on the account's own data folder.
-pub fn open(layout: &Layout, account: &Account) -> Result<()> {
+/// Start the account on its own data folder, or bring it to the front when it is open.
+/// An instance of its clone on another data folder (a stray) is ended first. One launch at
+/// a time per account: the lock is held until the new instance shows up.
+/// Returns the pids of the strays it ended.
+pub fn open(layout: &Layout, account: &Account, refresh: Refresh) -> Result<Vec<u32>> {
     let name = &account.name;
-    refresh_clone(layout, account, false)?;
-    desktop::spawn(&layout.clone_app(name), &layout.desktop_data_dir(name))
+    let clone = layout.clone_app(name);
+    let data_dir = layout.desktop_data_dir(name);
+    let Some(_lock) = desktop::LaunchLock::acquire_within(&layout.launch_lock(name), LOCK_WAIT)?
+    else {
+        bail!("another cma is still opening '{name}'; try again in a moment");
+    };
+    let strays = Processes::try_snapshot()?.strays(&clone, &data_dir);
+    for pid in &strays {
+        desktop::kill(*pid)?;
+    }
+    if !strays.is_empty() {
+        // While a stray shows in the process table the clone counts as in use.
+        Processes::wait_for(GONE, |p| p.strays(&clone, &data_dir).is_empty());
+    }
+    let has_icon = icon::has_custom_icon(&clone);
+    match desktop::plan_open(&Processes::try_snapshot()?, &clone, &data_dir, has_icon) {
+        OpenPlan::Activate { redraw_icon } => {
+            if redraw_icon {
+                // The window still comes to the front when the icon cannot be drawn.
+                let drawn = claude_app(layout).and_then(|app| draw_icon(&app, account, &clone));
+                if let Err(err) = drawn {
+                    eprintln!("cma: could not redraw the icon of '{name}': {err:#}");
+                }
+            }
+            desktop::activate(&clone, &data_dir)?;
+        }
+        OpenPlan::Launch => {
+            let refreshed = refresh_clone(layout, account, false);
+            settle_refresh(refreshed, refresh, clone.is_dir(), name)?;
+            desktop::launch(&clone, &data_dir)?;
+            // Giving up after APPEAR is fine: the next launch then sees it running, or starts it.
+            Processes::wait_for(APPEAR, |p| p.is_running(&data_dir));
+        }
+    }
+    Ok(strays)
 }
 
 /// Clone Claude.app again when it changed (an update replaces the clone and drops its icon),
-/// and draw the icon whenever the clone is new, or always when `force_icon`.
+/// and draw the icon whenever the clone is new or lost it, or always when `force_icon`.
+/// Never call it while the clone runs: a newer Claude.app replaces the bundle.
 pub fn refresh_clone(layout: &Layout, account: &Account, force_icon: bool) -> Result<()> {
     let source = claude_app(layout)?;
     let clone = layout.clone_app(&account.name);
     let outcome = desktop::sync_clone(&source, &clone)?;
-    if force_icon || outcome != desktop::SyncOutcome::UpToDate {
-        let tinted = icon::render_tinted(&source, account.color)?;
-        icon::apply(&clone, &tinted)?;
+    if force_icon || outcome != desktop::SyncOutcome::UpToDate || !icon::has_custom_icon(&clone) {
+        draw_icon(&source, account, &clone)?;
     }
     Ok(())
 }
@@ -36,8 +93,33 @@ pub fn refresh_clone(layout: &Layout, account: &Account, force_icon: bool) -> Re
 /// Give the launcher the account's icon too: it is what the Dock pin, Spotlight and
 /// Launchpad show while the account is not running.
 pub fn tint_launcher(layout: &Layout, account: &Account) -> Result<()> {
-    let tinted = icon::render_tinted(&claude_app(layout)?, account.color)?;
-    icon::apply(&layout.launcher(&account.name), &tinted)
+    draw_icon(
+        &claude_app(layout)?,
+        account,
+        &layout.launcher(&account.name),
+    )
+}
+
+fn draw_icon(claude_app: &Path, account: &Account, bundle: &Path) -> Result<()> {
+    let tinted = icon::render_tinted(claude_app, account.color)?;
+    icon::apply(bundle, &tinted)
+}
+
+/// With `BestEffort`, a failed refresh is logged and the existing clone still opens: the
+/// guard has just ended the account's app and must not leave it closed.
+fn settle_refresh(
+    result: Result<()>,
+    refresh: Refresh,
+    clone_exists: bool,
+    name: &AccountName,
+) -> Result<()> {
+    match result {
+        Err(err) if refresh == Refresh::BestEffort && clone_exists => {
+            eprintln!("cma: could not refresh the app of '{name}' ({err:#}); opening it as it is");
+            Ok(())
+        }
+        other => other,
+    }
 }
 
 fn claude_app(layout: &Layout) -> Result<std::path::PathBuf> {
@@ -46,4 +128,27 @@ fn claude_app(layout: &Layout) -> Result<std::path::PathBuf> {
             "Claude.app not found in /Applications or ~/Applications; install Claude Desktop first"
         )
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn failed() -> Result<()> {
+        Err(anyhow!("Claude.app not found"))
+    }
+
+    #[test]
+    fn guard_opens_the_existing_clone_when_refresh_fails() {
+        let name: AccountName = "work".parse().unwrap();
+        assert!(settle_refresh(failed(), Refresh::BestEffort, true, &name).is_ok());
+    }
+
+    #[test]
+    fn a_failed_refresh_stops_the_launch_otherwise() {
+        let name: AccountName = "work".parse().unwrap();
+        assert!(settle_refresh(failed(), Refresh::BestEffort, false, &name).is_err());
+        assert!(settle_refresh(failed(), Refresh::Required, true, &name).is_err());
+        assert!(settle_refresh(Ok(()), Refresh::Required, false, &name).is_ok());
+    }
 }

@@ -16,8 +16,15 @@ use crate::account::{Account, Layout};
 
 mod agent;
 mod bundle;
+mod launch_lock;
 mod launcher;
+mod plan;
 mod process;
+mod throttle;
+
+pub use launch_lock::LaunchLock;
+pub use plan::{plan_open, OpenPlan};
+pub use throttle::Throttle;
 
 /// What `sync_clone` did. `Created` and `Updated` mean the icon must be applied again.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -47,9 +54,14 @@ pub fn remove_launcher(launcher: &Path) -> Result<()> {
     launcher::remove_bundle(launcher)
 }
 
-/// Start `clone` with `--user-data-dir=<data_dir>`, or bring it to the front when it is open.
-pub fn spawn(clone: &Path, data_dir: &Path) -> Result<()> {
-    process::spawn(clone, data_dir)
+/// Start a new instance of `clone` with `--user-data-dir=<data_dir>`.
+pub fn launch(clone: &Path, data_dir: &Path) -> Result<()> {
+    process::launch(clone, data_dir)
+}
+
+/// Bring the running `clone` to the front, still passing `--user-data-dir=<data_dir>`.
+pub fn activate(clone: &Path, data_dir: &Path) -> Result<()> {
+    process::activate(clone, data_dir)
 }
 
 /// True when a Claude main process runs with this `--user-data-dir`.
