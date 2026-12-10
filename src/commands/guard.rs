@@ -10,21 +10,21 @@
 
 use std::path::Path;
 use std::thread;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use anyhow::Result;
 
-use super::launch;
+use super::launch::{self, Refresh};
 use crate::account::{store, Account, Layout};
-use crate::features::desktop::{self, Processes};
+use crate::features::desktop::{self, Processes, Throttle};
 
 const INTERVAL: Duration = Duration::from_millis(500);
-/// Time for an ended instance to leave the process table before the account is opened again.
-const SETTLE: Duration = Duration::from_millis(500);
 
 pub fn run(layout: &Layout, once: bool) -> Result<()> {
+    // `--once` has no history: a fresh throttle allows every correction.
+    let mut throttle = Throttle::default();
     loop {
-        sweep(layout);
+        sweep(layout, &mut throttle);
         if once {
             return Ok(());
         }
@@ -45,7 +45,7 @@ pub fn ensure_agent(layout: &Layout, cma_bin: &Path) {
 }
 
 /// One pass over every account. Errors are logged, never returned: the guard keeps running.
-fn sweep(layout: &Layout) {
+fn sweep(layout: &Layout, throttle: &mut Throttle) {
     let Ok(accounts) = store::list(layout) else {
         return;
     };
@@ -54,30 +54,47 @@ fn sweep(layout: &Layout) {
     }
     let processes = Processes::snapshot();
     for account in accounts {
-        correct(layout, &account, &processes);
+        let name = &account.name;
+        if processes
+            .strays(&layout.clone_app(name), &layout.desktop_data_dir(name))
+            .is_empty()
+        {
+            continue;
+        }
+        let now = Instant::now();
+        if throttle.allows(name, now) {
+            // Recorded only when something was ended: a stray that left by itself must
+            // not make the guard look away from the account.
+            if correct(layout, &account) {
+                throttle.record(name, Instant::now());
+            }
+        } else if let Some(wait) = throttle.report_skip(name, now) {
+            eprintln!(
+                "guard: '{name}' is still running without its data folder; will retry in {}s",
+                wait.as_secs().max(1)
+            );
+        }
     }
 }
 
-fn correct(layout: &Layout, account: &Account, processes: &Processes) {
+/// True when a stray was ended. `launch::open` does the work under the account's lock, so
+/// the guard and a `cma open` at the same moment cannot both start the account.
+fn correct(layout: &Layout, account: &Account) -> bool {
     let name = &account.name;
-    let data_dir = layout.desktop_data_dir(name);
-    let strays = processes.strays(&layout.clone_app(name), &data_dir);
-    if strays.is_empty() {
-        return;
-    }
-    for pid in &strays {
-        match desktop::kill(*pid) {
-            Ok(()) => {
-                eprintln!("guard: '{name}' was opened without its data folder; ended pid {pid}")
+    match launch::open(layout, account, Refresh::BestEffort) {
+        Ok(ended) => {
+            for pid in &ended {
+                eprintln!("guard: '{name}' was opened without its data folder; ended pid {pid}");
             }
-            Err(err) => eprintln!("guard: could not end pid {pid} of '{name}': {err:#}"),
+            if !ended.is_empty() {
+                eprintln!("guard: '{name}' is open on its own data folder");
+            }
+            !ended.is_empty()
         }
-    }
-    // Look again once the stray is gone: `cma open` may have started the account meanwhile,
-    // and `launch::open` only brings an open account to the front.
-    thread::sleep(SETTLE);
-    match launch::open(layout, account) {
-        Ok(()) => eprintln!("guard: reopened '{name}' on its own data folder"),
-        Err(err) => eprintln!("guard: could not reopen '{name}': {err:#}"),
+        Err(err) => {
+            eprintln!("guard: could not correct '{name}': {err:#}");
+            // Counted as a correction: retrying twice a second would flood the log.
+            true
+        }
     }
 }

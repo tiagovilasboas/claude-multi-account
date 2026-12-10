@@ -28,3 +28,8 @@ pub fn render_tinted(claude_app: &Path, color: Color) -> Result<Vec<RgbaImage>> 
 pub fn apply(bundle: &Path, sizes: &[RgbaImage]) -> Result<()> {
     apply::apply(bundle, sizes)
 }
+
+/// True when the bundle at `bundle` still carries its Finder custom icon.
+pub fn has_custom_icon(bundle: &Path) -> bool {
+    apply::has_custom_icon(bundle)
+}

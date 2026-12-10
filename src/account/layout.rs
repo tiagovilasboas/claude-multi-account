@@ -9,6 +9,7 @@
 //! ~/.claude-accounts/<name>/Claude <Name>.app  APFS clone of Claude.app, with the tinted icon
 //! ~/.claude-accounts/<name>/desktop/           Claude Desktop data (--user-data-dir)
 //! ~/.claude-accounts/<name>/code/              Claude Code config (CLAUDE_CONFIG_DIR)
+//! ~/.claude-accounts/<name>/launch.lock        held while the account's app is being opened
 //! ~/Applications/Claude <Name>.app             launcher to pin in the Dock
 //! ~/.claude-accounts/guard.log                 what the guard corrected
 //! ~/Library/LaunchAgents/<label>.plist         login item that runs the guard
@@ -56,6 +57,11 @@ impl Layout {
 
     pub fn desktop_data_dir(&self, name: &AccountName) -> PathBuf {
         self.account_dir(name).join("desktop")
+    }
+
+    /// Locked while the account's app is checked and started, so two launches never race.
+    pub fn launch_lock(&self, name: &AccountName) -> PathBuf {
+        self.account_dir(name).join("launch.lock")
     }
 
     pub fn code_config_dir(&self, name: &AccountName) -> PathBuf {
@@ -114,6 +120,10 @@ mod tests {
         assert_eq!(
             l.clone_app(&n),
             PathBuf::from("/h/.claude-accounts/work/Claude Work.app")
+        );
+        assert_eq!(
+            l.launch_lock(&n),
+            PathBuf::from("/h/.claude-accounts/work/launch.lock")
         );
         assert_eq!(
             l.launcher(&n),

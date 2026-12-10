@@ -4,9 +4,12 @@
 //! Starts a Claude Desktop instance for an account, tells whether one is running, and
 //! finds instances of an account's app that run on the wrong data folder.
 
+use std::ffi::OsString;
 use std::fs;
 use std::path::Path;
 use std::process::Command;
+use std::thread;
+use std::time::{Duration, Instant};
 
 use anyhow::{ensure, Context, Result};
 
@@ -15,22 +18,26 @@ const PS: &str = "/bin/ps";
 const KILL: &str = "/bin/kill";
 /// Main Electron process of an app bundle (helpers are `Claude Helper ...` or `--type=`).
 const MAIN_BINARY: &str = "/Contents/MacOS/Claude ";
+const POLL: Duration = Duration::from_millis(100);
 
-/// Starts `clone` on `data_dir`. When the account is already open, its window comes to the
-/// front instead: Claude does not stop a second instance on the same data folder.
-pub fn spawn(clone: &Path, data_dir: &Path) -> Result<()> {
+/// Starts a new instance of `clone` on `data_dir`.
+pub fn launch(clone: &Path, data_dir: &Path) -> Result<()> {
     fs::create_dir_all(data_dir).with_context(|| format!("creating {}", data_dir.display()))?;
-    let mut open = Command::new(OPEN);
-    if is_running(data_dir) {
-        open.arg("-a").arg(clone);
-    } else {
-        open.arg("-n")
-            .arg("-a")
-            .arg(clone)
-            .arg("--args")
-            .arg(user_data_dir_arg(data_dir));
-    }
-    let status = open.status().with_context(|| format!("running {OPEN}"))?;
+    run_open(clone, &open_args(clone, data_dir, true))
+}
+
+/// Brings the running `clone` to the front. The data folder still goes along: when that
+/// instance is quitting, LaunchServices starts a new one with these arguments instead of
+/// one on the default profile. `open` ignores them when it only activates.
+pub fn activate(clone: &Path, data_dir: &Path) -> Result<()> {
+    run_open(clone, &open_args(clone, data_dir, false))
+}
+
+fn run_open(clone: &Path, args: &[OsString]) -> Result<()> {
+    let status = Command::new(OPEN)
+        .args(args)
+        .status()
+        .with_context(|| format!("running {OPEN}"))?;
     ensure!(
         status.success(),
         "open exited with {status} for {}",
@@ -39,25 +46,65 @@ pub fn spawn(clone: &Path, data_dir: &Path) -> Result<()> {
     Ok(())
 }
 
+/// `open` arguments; `-n` forces a new instance, otherwise a running one is activated.
+fn open_args(clone: &Path, data_dir: &Path, new_instance: bool) -> Vec<OsString> {
+    let mut args: Vec<OsString> = Vec::new();
+    if new_instance {
+        args.push("-n".into());
+    }
+    args.extend([
+        "-a".into(),
+        clone.into(),
+        "--args".into(),
+        user_data_dir_arg(data_dir).into(),
+    ]);
+    args
+}
+
 /// The process table at one moment: one `ps` run answers every question about it.
 pub struct Processes(Vec<String>);
 
 impl Processes {
     /// Empty when `ps` cannot be run; callers then see no account running and no stray.
+    /// Whoever is about to start or replace an app uses [`Self::try_snapshot`] instead.
     pub fn snapshot() -> Self {
-        let lines = Command::new(PS)
+        Self::try_snapshot().unwrap_or_else(|_| Self(Vec::new()))
+    }
+
+    /// An error when the process list cannot be read: "nothing runs" must not be a guess.
+    pub fn try_snapshot() -> Result<Self> {
+        let out = Command::new(PS)
             .args(["-axo", "pid=,command="])
             .output()
-            .ok()
-            .filter(|out| out.status.success())
-            .map(|out| {
-                String::from_utf8_lossy(&out.stdout)
-                    .lines()
-                    .map(str::to_owned)
-                    .collect()
-            })
-            .unwrap_or_default();
-        Self(lines)
+            .with_context(|| format!("running {PS}"))?;
+        ensure!(out.status.success(), "{PS} exited with {}", out.status);
+        let text = String::from_utf8_lossy(&out.stdout);
+        Ok(Self(text.lines().map(str::to_owned).collect()))
+    }
+
+    /// Takes a fresh snapshot every 100 ms until `done` holds for one (true) or `timeout`
+    /// passes (false).
+    pub fn wait_for(timeout: Duration, done: impl Fn(&Self) -> bool) -> bool {
+        let deadline = Instant::now() + timeout;
+        loop {
+            if done(&Self::snapshot()) {
+                return true;
+            }
+            if Instant::now() >= deadline {
+                return false;
+            }
+            thread::sleep(POLL);
+        }
+    }
+
+    /// A main process of `clone` runs, on `data_dir` or as a stray.
+    pub fn runs_clone(&self, clone: &Path, data_dir: &Path) -> bool {
+        self.is_running(data_dir) || !self.strays(clone, data_dir).is_empty()
+    }
+
+    #[cfg(test)]
+    pub(super) fn from_lines(lines: &[&str]) -> Self {
+        Self(lines.iter().map(|l| (*l).to_owned()).collect())
     }
 
     pub fn is_running(&self, data_dir: &Path) -> bool {
@@ -206,6 +253,19 @@ mod tests {
         let data = Path::new("/h/.claude-accounts/work/desktop");
         assert_eq!(procs.strays(clone, data), vec![5]);
         assert!(procs.is_running(data));
+    }
+
+    #[test]
+    fn activation_still_passes_the_data_dir() {
+        let clone = Path::new("/h/a/Claude Work.app");
+        let data = Path::new("/h/a/desktop");
+        let activate = open_args(clone, data, false);
+        assert!(!activate.iter().any(|a| a == "-n"));
+        assert_eq!(activate.last().unwrap(), "--user-data-dir=/h/a/desktop");
+        assert!(activate.iter().any(|a| a == "--args"));
+        let launch = open_args(clone, data, true);
+        assert_eq!(launch.first().unwrap(), "-n");
+        assert_eq!(launch.last().unwrap(), "--user-data-dir=/h/a/desktop");
     }
 
     #[test]
