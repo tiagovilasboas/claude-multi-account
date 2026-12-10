@@ -13,11 +13,17 @@ use crate::features::desktop;
 
 pub fn run(layout: &Layout, name: &AccountName, delete_data: bool, yes: bool) -> Result<()> {
     store::load(layout, name)?;
-    if desktop::is_running(&layout.desktop_data_dir(name)) {
+    let clone = layout.clone_app(name);
+    let data_dir = layout.desktop_data_dir(name);
+    let processes = desktop::Processes::snapshot();
+    if processes.is_running(&data_dir) || !processes.strays(&clone, &data_dir).is_empty() {
         bail!("Claude Desktop for '{name}' is open; quit it (Cmd-Q) and run remove again");
     }
+    // Ask before anything is removed, so a "no" leaves the account whole.
+    if delete_data && !yes && !confirm(name)? {
+        bail!("not deleted");
+    }
     desktop::remove_launcher(&layout.launcher(name))?;
-    let clone = layout.clone_app(name);
     if clone.exists() {
         fs::remove_dir_all(&clone)?;
     }
@@ -29,9 +35,6 @@ pub fn run(layout: &Layout, name: &AccountName, delete_data: bool, yes: bool) ->
             layout.account_dir(name).display()
         );
         return Ok(());
-    }
-    if !yes && !confirm(name)? {
-        bail!("not deleted");
     }
     store::delete(layout, name)?;
     if store::list(layout)?.is_empty() {
