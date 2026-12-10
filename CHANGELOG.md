@@ -4,6 +4,15 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 
 ## [Unreleased]
 
+### Fixed
+
+- Since 0.1.9 the Code tab of an account's app showed "could not find the messages of this
+  session" for every session started before: they are in `~/.claude/projects`, and the app
+  now looks in the account's own config dir. The first `cma open` of an account now copies
+  the sessions in `~/.claude/projects` into it, once, as APFS clones that take no extra
+  disk. Session files the account already has are never replaced. From then on each account
+  keeps its Code sessions apart.
+
 ## [0.1.10] - 2026-12-10
 
 ### Fixed
