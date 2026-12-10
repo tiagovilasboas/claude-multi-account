@@ -4,6 +4,20 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 
 ## [Unreleased]
 
+### Added
+
+- `cma login <name>`: signs in to one account with every other Claude closed, so the
+  `claude://` sign-in link cannot land in another window. It lists the other running
+  Claude apps, quits them after a confirmation (`--yes` skips it), opens the account, and
+  reopens the others when you press Enter. It refuses to run from a shell inside a Claude
+  app it would quit.
+
+### Changed
+
+- README: what the wrong-window risk is today (Claude drops a Google or SSO return the
+  window did not start; an email sign-in link is not checked), and the Code tab note now
+  describes the session copy of 0.1.11.
+
 ### Security
 
 - Account folders created before 0.1.7 could be read by other users of the Mac until the

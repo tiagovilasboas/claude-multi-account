@@ -8,6 +8,7 @@ mod code;
 mod guard;
 mod launch;
 mod list;
+mod login;
 mod remove;
 
 use std::ffi::OsString;
@@ -63,6 +64,13 @@ enum Command {
         #[arg(long, short)]
         yes: bool,
     },
+    /// Sign in to an account with every other Claude closed, then reopen them
+    Login {
+        name: AccountName,
+        /// Do not ask before quitting the other Claude apps
+        #[arg(long, short)]
+        yes: bool,
+    },
     /// Used by the Dock launcher: refresh the clone if Claude updated, then open it
     #[command(hide = true)]
     Launch { name: AccountName },
@@ -99,6 +107,7 @@ fn dispatch(layout: &Layout, command: Command) -> Result<()> {
         Command::Add { name, color } => add::run(layout, &name, color, &self_path()?),
         Command::List => list::run(layout),
         Command::Open { name } | Command::Launch { name } => launch::run(layout, &name),
+        Command::Login { name, yes } => login::run(layout, &name, yes),
         Command::Guard { once } => guard::run(layout, once),
         Command::Code { name, args } => code::run(layout, &name, &args),
         Command::ShellInit => code::shell_init(layout, &self_path()?),

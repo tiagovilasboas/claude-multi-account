@@ -21,6 +21,7 @@ Include what is affected, how to reproduce it, and the impact you see. You get a
 - It **never modifies** the signed files of `Claude.app`. The per-account icon is a Finder custom icon on an APFS clone.
 
 - The login item runs `cma guard` while an account exists. It reads the process list and force-quits (`kill -9`) one kind of process only: an account's own app clone that was started without that account's data folder. It then reopens the account. It never touches the original `Claude.app` or any other app. Its log, `~/.claude-accounts/guard.log`, holds account names and process ids.
+- `cma login <name>` asks the other running Claude apps to quit (`kill -TERM`, the same as Cmd-Q) so a sign-in link cannot land in them. It lists them and waits for your confirmation first, unless you pass `--yes`, and reopens them afterwards.
 - Account folders are created readable by you only (mode 700).
 - The clone passes `codesign --verify`, so Claude runs with Anthropic's signature. `codesign --verify --strict` reports the custom icon as extra Finder information; the signed files themselves are unchanged.
 
