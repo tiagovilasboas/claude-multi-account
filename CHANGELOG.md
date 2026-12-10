@@ -4,6 +4,14 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 
 ## [Unreleased]
 
+### Fixed
+
+- Two windows could end up on the same account. Claude's updater relaunches an account's
+  app without its data folder, and so does opening the app clone directly; the app then ran
+  on the default Claude profile. A guard (`cma guard`, a login item installed by `cma add`
+  and `cma open`) now ends such an instance and reopens the account on its own folder.
+  `cma list` warns when the guard is not running.
+
 ## [0.1.2] - 2026-12-10
 
 ### Fixed
