@@ -18,12 +18,12 @@ Um binário Rust pequeno (`cma`). Sem Node, sem Electron próprio, sem processo 
 > **Não oficial.** Sem vínculo com a Anthropic. Use só com contas que você tem direito de usar; não é forma de contornar limites de uso nem regras de compartilhamento de conta.
 
 ```bash
-cma add work --color graphite
-cma add clientes --color silver
+cma add work --color blue
+cma add clientes --color green
 ```
 
 ```
-Dock:      Claude        Claude ⚫ Work      Claude ⚪ Clientes
+Dock:      Claude        Claude 🔵 Work      Claude 🟢 Clientes
 Terminal:  claude        claude-work         claude-clientes
 ```
 
@@ -67,7 +67,7 @@ Precisa de macOS e do Claude Desktop em `/Applications` (ou `~/Applications`). C
 ## Usar
 
 ```bash
-cma add work --color graphite     # launcher em ~/Applications, clone e config do Code
+cma add work --color blue     # launcher em ~/Applications, clone e config do Code
 cma open work                # abre o Claude Desktop dessa conta: faça login uma vez
 cma code work                # Claude Code nessa conta: rode /login uma vez
 eval "$(cma shell-init)"     # cria claude-work, claude-clientes... (coloque no ~/.zshrc)
@@ -81,7 +81,7 @@ Cores: blue, cyan, green, yellow, graphite, slate, white. Arraste `~/Application
 ## Limites conhecidos
 
 - **Faça login com só uma janela do Claude aberta.** O login volta por um link `claude://`; com duas janelas, o macOS pode entregar para a errada.
-- **O título da janela e o nome no seletor de apps continuam "Claude".** Eles vêm do bundle assinado; mudar quebraria a assinatura. O tom do ícone é o que diferencia as contas.
+- **O título da janela e o nome no seletor de apps continuam "Claude".** Eles vêm do bundle assinado; mudar quebraria a assinatura. A cor do ícone é o que diferencia as contas.
 - **Um vigia roda em segundo plano.** O atualizador do Claude reabre o app de uma conta sem a pasta de dados dela, e abrir o clone direto faz o mesmo; o app rodaria então no perfil padrão do Claude. O `cma guard`, um item de login que o `cma add` instala, encerra essa instância em cerca de um segundo e reabre a conta do jeito certo. O `cma list` avisa quando o vigia não está rodando. As correções ficam em `~/.claude-accounts/guard.log`.
 - **Servidores MCP são por conta.** O Claude Code guarda isso no `.claude.json`, junto com dados da conta, então o `cma` não compartilha.
 - `CLAUDE_CONFIG_DIR` e `--user-data-dir` funcionam hoje, mas a Anthropic não os documenta como recurso de várias contas; uma atualização do Claude pode mudar isso.
