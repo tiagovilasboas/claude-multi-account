@@ -20,17 +20,29 @@ const KILL: &str = "/bin/kill";
 const MAIN_BINARY: &str = "/Contents/MacOS/Claude ";
 const POLL: Duration = Duration::from_millis(100);
 
-/// Starts a new instance of `clone` on `data_dir`.
-pub fn launch(clone: &Path, data_dir: &Path) -> Result<()> {
-    fs::create_dir_all(data_dir).with_context(|| format!("creating {}", data_dir.display()))?;
-    run_open(clone, &open_args(clone, data_dir, true))
+/// Where one account's app keeps what it writes.
+#[derive(Debug, Clone, Copy)]
+pub struct Folders<'a> {
+    /// `--user-data-dir`: the Desktop sign-in and chats.
+    pub data: &'a Path,
+    /// `CLAUDE_CONFIG_DIR`: the app hands its environment to the Claude Code it runs for
+    /// its Code tab, which would otherwise keep its sessions and config in `~/.claude`,
+    /// shared with every other account.
+    pub code_config: &'a Path,
+}
+
+/// Starts a new instance of `clone` on the account's folders.
+pub fn launch(clone: &Path, folders: Folders) -> Result<()> {
+    fs::create_dir_all(folders.data)
+        .with_context(|| format!("creating {}", folders.data.display()))?;
+    run_open(clone, &open_args(clone, folders, true))
 }
 
 /// Brings the running `clone` to the front. The data folder still goes along: when that
 /// instance is quitting, LaunchServices starts a new one with these arguments instead of
 /// one on the default profile. `open` ignores them when it only activates.
-pub fn activate(clone: &Path, data_dir: &Path) -> Result<()> {
-    run_open(clone, &open_args(clone, data_dir, false))
+pub fn activate(clone: &Path, folders: Folders) -> Result<()> {
+    run_open(clone, &open_args(clone, folders, false))
 }
 
 fn run_open(clone: &Path, args: &[OsString]) -> Result<()> {
@@ -47,16 +59,20 @@ fn run_open(clone: &Path, args: &[OsString]) -> Result<()> {
 }
 
 /// `open` arguments; `-n` forces a new instance, otherwise a running one is activated.
-fn open_args(clone: &Path, data_dir: &Path, new_instance: bool) -> Vec<OsString> {
+fn open_args(clone: &Path, folders: Folders, new_instance: bool) -> Vec<OsString> {
     let mut args: Vec<OsString> = Vec::new();
     if new_instance {
         args.push("-n".into());
     }
+    let mut config = OsString::from("CLAUDE_CONFIG_DIR=");
+    config.push(folders.code_config);
     args.extend([
+        "--env".into(),
+        config,
         "-a".into(),
         clone.into(),
         "--args".into(),
-        user_data_dir_arg(data_dir).into(),
+        user_data_dir_arg(folders.data).into(),
     ]);
     args
 }
@@ -259,12 +275,22 @@ mod tests {
     fn activation_still_passes_the_data_dir() {
         let clone = Path::new("/h/a/Claude Work.app");
         let data = Path::new("/h/a/desktop");
-        let activate = open_args(clone, data, false);
+        let folders = Folders {
+            data,
+            code_config: Path::new("/h/a/code"),
+        };
+        let activate = open_args(clone, folders, false);
         assert!(!activate.iter().any(|a| a == "-n"));
         assert_eq!(activate.last().unwrap(), "--user-data-dir=/h/a/desktop");
         assert!(activate.iter().any(|a| a == "--args"));
-        let launch = open_args(clone, data, true);
+        let launch = open_args(clone, folders, true);
         assert_eq!(launch.first().unwrap(), "-n");
+        // Before `-a`: an option after `--args` would go to Claude, not to `open`.
+        for args in [&activate, &launch] {
+            let env = args.iter().position(|a| a == "--env").unwrap();
+            assert_eq!(args[env + 1], "CLAUDE_CONFIG_DIR=/h/a/code");
+            assert!(env < args.iter().position(|a| a == "--args").unwrap());
+        }
         assert_eq!(launch.last().unwrap(), "--user-data-dir=/h/a/desktop");
     }
 

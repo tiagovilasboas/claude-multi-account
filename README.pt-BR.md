@@ -83,6 +83,7 @@ Cores: blue, cyan, green, yellow, graphite, slate, white. Arraste `~/Application
 - **Faça login com só uma janela do Claude aberta.** O login volta por um link `claude://`; com duas janelas, o macOS pode entregar para a errada.
 - **O título da janela e o nome no seletor de apps continuam "Claude".** Eles vêm do bundle assinado; mudar quebraria a assinatura. A cor do ícone é o que diferencia as contas.
 - **Um vigia roda em segundo plano.** O atualizador do Claude reabre o app de uma conta sem a pasta de dados dela, e abrir o clone direto faz o mesmo; o app rodaria então no perfil padrão do Claude. O `cma guard`, um item de login que o `cma add` instala, encerra essa instância em cerca de um segundo e reabre a conta do jeito certo. O `cma list` avisa quando o vigia não está rodando. As correções ficam em `~/.claude-accounts/guard.log`.
+- **A aba Code do app Desktop também é por conta.** O app de cada conta inicia com `CLAUDE_CONFIG_DIR` apontando para a pasta de config do Claude Code daquela conta, então a aba Code guarda as sessões ali, junto com o `cma code <nome>`, e não em `~/.claude`. Sessões da aba Code iniciadas antes da 0.1.9 continuam em `~/.claude`, então o app da conta pode não conseguir retomá-las.
 - **Servidores MCP são por conta.** O Claude Code guarda isso no `.claude.json`, junto com dados da conta, então o `cma` não compartilha.
 - `CLAUDE_CONFIG_DIR` e `--user-data-dir` funcionam hoje, mas a Anthropic não os documenta como recurso de várias contas; uma atualização do Claude pode mudar isso.
 

@@ -106,6 +106,7 @@ Code layout: `src/account` is the domain (names, colours, paths, the folder regi
 - **Sign in with one Claude window open.** Desktop sign-in returns through a `claude://` link; with two windows open, macOS may hand it to the wrong one.
 - **The window title and the app switcher label still say "Claude".** They come from the signed bundle; changing them would break the signature. The icon colour is how you tell accounts apart.
 - **A guard runs in the background.** Claude's updater reopens an account's app without its data folder, and so does opening the clone directly; the app would then run on your default Claude profile. `cma guard`, a login item that `cma add` installs, ends that instance within about a second and reopens the account correctly. `cma list` warns when the guard is not running. Corrections are logged in `~/.claude-accounts/guard.log`.
+- **The Desktop app's Code tab is per account too.** Each account's app starts with `CLAUDE_CONFIG_DIR` set to that account's Claude Code config dir, so its Code tab keeps its sessions there, next to `cma code <name>`, instead of in `~/.claude`. Code tab sessions started before 0.1.9 stay in `~/.claude`, so the account's app may no longer be able to resume them.
 - **MCP servers are per account.** Claude Code keeps them in `.claude.json`, which carries account state, so `cma` does not share it.
 - `CLAUDE_CONFIG_DIR` and `--user-data-dir` work today but are not documented by Anthropic as multi-account features; a Claude update could change them.
 
