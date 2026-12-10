@@ -36,7 +36,7 @@ I use Claude with more than one account: my personal plan and others for work. S
 ### What it covers
 
 - **Claude Desktop per account:** its own window, sign-in and chats, open at the same time as the others.
-- **Claude Code per account:** its own sign-in, through `cma code <name>` or `claude-<name>`.
+- **Claude Code per account:** its own sign-in, through `cma code <name>` or `claude-<name>`, and in the Desktop app's Code tab.
 - **One icon per account** in the Dock and Cmd-Tab, in one of seven colours; your default Claude stays orange.
 - **One setup for every account:** skills, agents, commands, hooks, plugins, `settings.json` and `CLAUDE.md` come from your `~/.claude`.
 - **Claude updates:** each account's copy refreshes itself the next time you open it.
@@ -87,6 +87,16 @@ cma remove work --delete-data
 
 Colours: blue, cyan, green, yellow, graphite, slate, white. Drag `~/Applications/Claude Work.app` to the Dock.
 
+## What's new
+
+The last releases, in short. The full list is in the [CHANGELOG](CHANGELOG.md).
+
+- **0.1.12:** `cma login <name>` signs in to one account with every other Claude closed, then reopens them, so a sign-in link cannot land in another window. Release tarballs now carry a build provenance attestation (`gh attestation verify`).
+- **0.1.11:** the first `cma open` of an account copies the Code tab sessions already in `~/.claude/projects` into it, so earlier sessions keep their messages.
+- **0.1.9:** the Desktop app's Code tab is per account: each account's app keeps its Claude Code sessions and sign-in in the account's own config dir.
+- **0.1.7 and 0.1.8:** opening an account is safe under races (two launches at once, an update in the middle), a running app is never replaced, and account folders are private to your user (mode 700).
+- **0.1.5 and 0.1.6:** the guard installs itself as a login item and restarts when `cma` is upgraded.
+
 ## How it works
 
 ```text
@@ -98,7 +108,7 @@ Colours: blue, cyan, green, yellow, graphite, slate, white. Drag `~/Applications
 ~/Applications/Claude Work.app                launcher: runs `cma launch work`
 ```
 
-`cma launch` refreshes the clone if needed, then runs `open -n -a <clone> --args --user-data-dir=<desktop>`. Electron's `--user-data-dir` is what keeps each account's sign-in apart.
+`cma launch` refreshes the clone if needed, then runs `open -n --env CLAUDE_CONFIG_DIR=<code> -a <clone> --args --user-data-dir=<desktop>`. Electron's `--user-data-dir` is what keeps each account's sign-in apart; `CLAUDE_CONFIG_DIR` does the same for the app's Code tab.
 
 Code layout: `src/account` is the domain (names, colours, paths, the folder registry). `src/features/{desktop,code,icon}` each do one thing and depend only on `account`. `src/commands` wires them into the CLI.
 
