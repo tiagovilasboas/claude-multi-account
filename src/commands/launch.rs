@@ -104,6 +104,12 @@ fn start(layout: &Layout, account: &Account, refresh: Refresh) -> Result<()> {
     if let Err(err) = code::prepare(layout, name) {
         eprintln!("cma: could not prepare the Claude Code config of '{name}': {err:#}");
     }
+    // Sessions the Code tab started while it still used `~/.claude`.
+    match code::adopt_sessions(layout, name) {
+        Ok(false) => {}
+        Ok(true) => eprintln!("cma: copied the Claude Code sessions in ~/.claude to '{name}'"),
+        Err(err) => eprintln!("cma: could not copy earlier Claude Code sessions: {err:#}"),
+    }
     let has_icon = icon::has_custom_icon(&clone);
     match desktop::plan_open(&Processes::try_snapshot()?, &clone, &data_dir, has_icon) {
         OpenPlan::Activate { redraw_icon } => {
