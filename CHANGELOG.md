@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 
 ## [Unreleased]
 
+### Fixed
+
+- `cma open` on an account that is already open printed a notice from macOS about
+  environment variables that could not be set. It is expected there and no longer shown.
+
 ## [0.1.9] - 2026-12-10
 
 ### Changed

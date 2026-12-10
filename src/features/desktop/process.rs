@@ -7,7 +7,7 @@
 use std::ffi::OsString;
 use std::fs;
 use std::path::Path;
-use std::process::Command;
+use std::process::{Command, Stdio};
 use std::thread;
 use std::time::{Duration, Instant};
 
@@ -46,16 +46,29 @@ pub fn activate(clone: &Path, folders: Folders) -> Result<()> {
 }
 
 fn run_open(clone: &Path, args: &[OsString]) -> Result<()> {
-    let status = Command::new(OPEN)
+    let output = Command::new(OPEN)
         .args(args)
-        .status()
+        .stderr(Stdio::piped())
+        .output()
         .with_context(|| format!("running {OPEN}"))?;
+    let status = output.status;
+    for line in String::from_utf8_lossy(&output.stderr).lines() {
+        if !is_env_notice(line) {
+            eprintln!("{line}");
+        }
+    }
     ensure!(
         status.success(),
         "open exited with {status} for {}",
         clone.display()
     );
     Ok(())
+}
+
+/// What `open --env` prints when the app already runs and it only brings it to the front.
+/// Expected there: that instance got its environment when it started.
+fn is_env_notice(line: &str) -> bool {
+    line.contains("additional environment variables could not be set")
 }
 
 /// `open` arguments; `-n` forces a new instance, otherwise a running one is activated.
@@ -292,6 +305,16 @@ mod tests {
             assert!(env < args.iter().position(|a| a == "--args").unwrap());
         }
         assert_eq!(launch.last().unwrap(), "--user-data-dir=/h/a/desktop");
+    }
+
+    #[test]
+    fn only_the_env_notice_of_open_is_dropped() {
+        assert!(is_env_notice(
+            "Application /h/a/Claude Work.app was already running and so the additional environment variables could not be set."
+        ));
+        assert!(!is_env_notice(
+            "The application /h/a/Claude Work.app cannot be opened"
+        ));
     }
 
     #[test]
