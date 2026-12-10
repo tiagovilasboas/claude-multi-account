@@ -13,7 +13,7 @@
 
 **Run several Claude accounts side by side on one Mac: Claude Desktop and Claude Code, each account with its own sign-in and its own Dock icon.**
 
-One small Rust binary (`cma`). No Node, no Electron of its own, no background process. It opens the real Claude app, so Claude runs exactly as fast as it always does.
+One small Rust binary (`cma`). No Node, no Electron of its own. Its only background process is a small guard that keeps each account on its own data folder. It opens the real Claude app, so Claude runs exactly as fast as it always does.
 
 > **Unofficial.** Not affiliated with or endorsed by Anthropic. Use it only with accounts you are entitled to use; it is not a way around usage limits or account sharing rules.
 

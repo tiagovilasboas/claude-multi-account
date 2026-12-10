@@ -5,6 +5,7 @@
 //! when `~/.claude-accounts/<name>/account.toml` exists.
 
 use std::fs;
+use std::os::unix::fs::{DirBuilderExt, PermissionsExt};
 
 use anyhow::{Context, Result};
 use serde::{Deserialize, Serialize};
@@ -16,9 +17,21 @@ struct Meta {
     color: Color,
 }
 
+/// Owner only.
+const PRIVATE: u32 = 0o700;
+
 pub fn save(layout: &Layout, account: &Account) -> Result<()> {
     let dir = layout.account_dir(&account.name);
-    fs::create_dir_all(&dir).with_context(|| format!("creating {}", dir.display()))?;
+    // Sign-ins live below: keep other users of this Mac out, whatever the umask.
+    fs::DirBuilder::new()
+        .recursive(true)
+        .mode(PRIVATE)
+        .create(&dir)
+        .with_context(|| format!("creating {}", dir.display()))?;
+    for existing in [layout.root().as_path(), dir.as_path()] {
+        fs::set_permissions(existing, fs::Permissions::from_mode(PRIVATE))
+            .with_context(|| format!("restricting {}", existing.display()))?;
+    }
     let text = toml::to_string(&Meta {
         color: account.color,
     })?;
@@ -68,6 +81,27 @@ pub fn delete(layout: &Layout, name: &AccountName) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn account_folders_are_owner_only_even_when_they_already_exist() {
+        let tmp = tempfile::tempdir().unwrap();
+        let layout = Layout::new(tmp.path());
+        let work = Account {
+            name: "work".parse().unwrap(),
+            color: Color::Blue,
+        };
+        let dir = layout.account_dir(&work.name);
+        fs::create_dir_all(&dir).unwrap();
+        fs::set_permissions(&dir, fs::Permissions::from_mode(0o755)).unwrap();
+        fs::set_permissions(layout.root(), fs::Permissions::from_mode(0o755)).unwrap();
+
+        save(&layout, &work).unwrap();
+
+        for path in [layout.root().as_path(), dir.as_path()] {
+            let mode = fs::metadata(path).unwrap().permissions().mode() & 0o777;
+            assert_eq!(mode, 0o700, "{}", path.display());
+        }
+    }
 
     #[test]
     fn save_list_load_delete_round_trip() {

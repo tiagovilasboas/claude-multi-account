@@ -79,13 +79,16 @@ pub fn run(cli: Cli) -> Result<()> {
     let layout = Layout::for_current_user()?;
     // The guard is a login item that every command keeps installed while an account exists,
     // so an upgrade needs no extra step. `add` does it after creating the account.
+    // A build run from a source tree must not become the login item.
+    let cma_bin = self_path()?;
+    let installs_guard = !is_dev_build(&cma_bin);
     let is_add = matches!(cli.command, Command::Add { .. });
-    if !is_add && !matches!(cli.command, Command::Guard { .. }) {
-        guard::ensure_agent(&layout, &self_path()?);
+    if installs_guard && !is_add && !matches!(cli.command, Command::Guard { .. }) {
+        guard::ensure_agent(&layout, &cma_bin);
     }
     dispatch(&layout, cli.command)?;
-    if is_add {
-        guard::ensure_agent(&layout, &self_path()?);
+    if installs_guard && is_add {
+        guard::ensure_agent(&layout, &cma_bin);
     }
     Ok(())
 }
@@ -113,6 +116,13 @@ fn self_path() -> Result<PathBuf> {
     Ok(stable_path(&real).filter(|p| p.exists()).unwrap_or(real))
 }
 
+/// Cargo puts builds in `target/debug` or `target/release`.
+fn is_dev_build(bin: &Path) -> bool {
+    let mut dirs = bin.components().rev().skip(1).map(|c| c.as_os_str());
+    matches!(dirs.next(), Some(profile) if profile == "debug" || profile == "release")
+        && dirs.any(|dir| dir == "target")
+}
+
 /// A Homebrew install lives in `<prefix>/Cellar/<formula>/<version>/bin/cma`, a path that
 /// changes on every `brew upgrade`; `<prefix>/bin/cma` is the link that keeps working.
 fn stable_path(real: &Path) -> Option<PathBuf> {
@@ -125,6 +135,17 @@ fn stable_path(real: &Path) -> Option<PathBuf> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_build_in_a_source_tree_is_not_an_install() {
+        assert!(is_dev_build(Path::new("/src/cma/target/release/cma")));
+        assert!(is_dev_build(Path::new(
+            "/src/cma/target/aarch64-apple-darwin/debug/cma"
+        )));
+        assert!(!is_dev_build(Path::new("/opt/homebrew/bin/cma")));
+        assert!(!is_dev_build(Path::new("/Users/me/.cargo/bin/cma")));
+        assert!(!is_dev_build(Path::new("/Users/release/bin/cma")));
+    }
 
     #[test]
     fn homebrew_cellar_path_maps_to_the_prefix_bin_link() {
