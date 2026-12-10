@@ -4,6 +4,14 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 
 ## [Unreleased]
 
+### Security
+
+- Account folders created before 0.1.7 could be read by other users of the Mac until the
+  next `cma add`. Any `cma` command now closes them (mode 700).
+- Release pipeline: the build runs with a read-only token and a separate job publishes;
+  every action is pinned to a commit; a tag must point at a commit on `main`; the tarball
+  gets a build provenance attestation.
+
 ## [0.1.11] - 2026-12-10
 
 ### Fixed
