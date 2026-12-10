@@ -10,7 +10,7 @@ use anyhow::{anyhow, bail, Result};
 
 use crate::account::{store, Account, AccountName, Layout};
 use crate::features::desktop::{self, OpenPlan, Processes};
-use crate::features::icon;
+use crate::features::{code, icon};
 
 /// How long a launch waits, holding the lock, for the new instance to show up. Past it the
 /// launch failed: letting go earlier would let a second click start a second instance.
@@ -95,6 +95,15 @@ fn start(layout: &Layout, account: &Account, refresh: Refresh) -> Result<()> {
     let name = &account.name;
     let clone = layout.clone_app(name);
     let data_dir = layout.desktop_data_dir(name);
+    let code_config = layout.code_config_dir(name);
+    let folders = desktop::Folders {
+        data: &data_dir,
+        code_config: &code_config,
+    };
+    // The app's Code tab uses this folder: give it the shared setup `cma code` has.
+    if let Err(err) = code::prepare(layout, name) {
+        eprintln!("cma: could not prepare the Claude Code config of '{name}': {err:#}");
+    }
     let has_icon = icon::has_custom_icon(&clone);
     match desktop::plan_open(&Processes::try_snapshot()?, &clone, &data_dir, has_icon) {
         OpenPlan::Activate { redraw_icon } => {
@@ -105,12 +114,12 @@ fn start(layout: &Layout, account: &Account, refresh: Refresh) -> Result<()> {
                     eprintln!("cma: could not redraw the icon of '{name}': {err:#}");
                 }
             }
-            desktop::activate(&clone, &data_dir)
+            desktop::activate(&clone, folders)
         }
         OpenPlan::Launch => {
             let refreshed = refresh_clone(layout, account, false);
             settle_refresh(refreshed, refresh, clone.is_dir(), name)?;
-            desktop::launch(&clone, &data_dir)?;
+            desktop::launch(&clone, folders)?;
             if !Processes::wait_for(APPEAR, |p| p.is_running(&data_dir)) {
                 bail!(
                     "Claude for '{name}' did not start within {} seconds",

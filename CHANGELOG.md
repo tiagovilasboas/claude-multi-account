@@ -4,6 +4,15 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 
 ## [Unreleased]
 
+### Changed
+
+- Each account's Desktop app now starts with `CLAUDE_CONFIG_DIR` set to that account's Claude
+  Code config dir. The app passes its environment to the Claude Code it runs for the Code
+  tab, which until now kept sessions and config in `~/.claude`, shared by every account and
+  by Claude.app itself. Sign-ins were already separate: the app gives its own account's token
+  to that Claude Code. Code tab sessions from before this version stay in `~/.claude`, so
+  the account's app may no longer be able to resume them. Takes effect the next time the account's app starts.
+
 ## [0.1.8] - 2026-12-10
 
 ### Fixed
