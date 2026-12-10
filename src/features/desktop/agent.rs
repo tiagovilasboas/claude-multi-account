@@ -16,6 +16,8 @@ const LAUNCHCTL: &str = "/bin/launchctl";
 const ID: &str = "/usr/bin/id";
 
 /// Writes the agent and starts it, unless the same agent is already written and loaded.
+/// The file names this cma version, so the first command after an upgrade finds it changed
+/// and restarts the guard; otherwise the old code would keep running until the next login.
 pub fn ensure_running(plist: &Path, cma_bin: &Path, log: &Path) -> Result<()> {
     let changed = write_if_changed(plist, &plist_xml(cma_bin, log))?;
     if !changed && is_loaded() {
@@ -73,6 +75,11 @@ fn plist_xml(cma_bin: &Path, log: &Path) -> String {
 	<true/>
 	<key>ProcessType</key>
 	<string>Background</string>
+	<key>EnvironmentVariables</key>
+	<dict>
+		<key>CMA_VERSION</key>
+		<string>{version}</string>
+	</dict>
 	<key>StandardErrorPath</key>
 	<string>{log}</string>
 </dict>
@@ -80,6 +87,7 @@ fn plist_xml(cma_bin: &Path, log: &Path) -> String {
 "#,
         bin = xml_escape(&cma_bin.to_string_lossy()),
         log = xml_escape(&log.to_string_lossy()),
+        version = env!("CARGO_PKG_VERSION"),
     )
 }
 
@@ -118,6 +126,15 @@ mod tests {
         assert!(xml.contains("<key>RunAtLoad</key>\n\t<true/>"));
         assert!(xml.contains("<key>KeepAlive</key>\n\t<true/>"));
         assert!(xml.contains(LABEL));
+    }
+
+    #[test]
+    fn plist_names_this_version_so_an_upgrade_changes_it() {
+        let xml = plist_xml(Path::new("/b/cma"), Path::new("/h/guard.log"));
+        let version = env!("CARGO_PKG_VERSION");
+        assert!(xml.contains(&format!(
+            "<key>CMA_VERSION</key>\n\t\t<string>{version}</string>"
+        )));
     }
 
     #[test]

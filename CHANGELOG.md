@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 
 ## [Unreleased]
 
+### Fixed
+
+- After an upgrade the guard kept running the old version until the next login. The first
+  `cma` command after an upgrade now restarts it.
+
 ## [0.1.5] - 2026-12-10
 
 ### Fixed
