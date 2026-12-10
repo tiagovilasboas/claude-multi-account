@@ -4,6 +4,8 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 
 ## [Unreleased]
 
+## [0.1.12] - 2026-12-10
+
 ### Added
 
 - `cma login <name>`: signs in to one account with every other Claude closed, so the
@@ -175,7 +177,8 @@ First release. macOS only.
 - Release builds: a universal (Apple silicon and Intel) binary attached to each GitHub release.
 - README cover: a Mac with two accounts open side by side and one Dock icon per account, with a phone cut (`docs/art/cover`).
 
-[Unreleased]: https://github.com/tiagovilasboas/claude-multi-account/compare/v0.1.11...HEAD
+[Unreleased]: https://github.com/tiagovilasboas/claude-multi-account/compare/v0.1.12...HEAD
+[0.1.12]: https://github.com/tiagovilasboas/claude-multi-account/compare/v0.1.11...v0.1.12
 [0.1.11]: https://github.com/tiagovilasboas/claude-multi-account/compare/v0.1.10...v0.1.11
 [0.1.10]: https://github.com/tiagovilasboas/claude-multi-account/compare/v0.1.9...v0.1.10
 [0.1.9]: https://github.com/tiagovilasboas/claude-multi-account/compare/v0.1.8...v0.1.9
