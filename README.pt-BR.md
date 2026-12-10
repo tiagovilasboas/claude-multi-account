@@ -37,7 +37,7 @@ Eu uso o Claude com mais de uma conta: o meu plano pessoal e outras de trabalho.
 
 - **Claude Desktop por conta:** janela, login e chats próprios, abertos ao mesmo tempo que os das outras.
 - **Claude Code por conta:** login próprio, com `cma code <nome>` ou `claude-<nome>`.
-- **Um ícone por conta** no Dock e no Cmd-Tab, de grafite a branco; o seu Claude padrão continua laranja.
+- **Um ícone por conta** no Dock e no Cmd-Tab, em uma de sete cores; o seu Claude padrão continua laranja.
 - **Um setup para todas as contas:** skills, agents, commands, hooks, plugins, `settings.json` e `CLAUDE.md` vêm do seu `~/.claude`.
 - **Atualizações do Claude:** a cópia de cada conta se atualiza na próxima vez que você abre.
 
@@ -49,7 +49,7 @@ Eu uso o Claude com mais de uma conta: o meu plano pessoal e outras de trabalho.
 
 ## O que ele faz diferente
 
-- **O ícone acompanha a janela.** Cada conta roda um clone APFS do `Claude.app` (cópia instantânea que não ocupa disco extra) com o ícone do Claude recolorido no seu tom (de grafite a branco) como ícone personalizado do Finder. O Dock e o Cmd-Tab mostram esse ícone com a janela aberta, não só num atalho. Os arquivos assinados do app não são tocados, então o macOS segue aceitando a assinatura da Anthropic.
+- **O ícone acompanha a janela.** Cada conta roda um clone APFS do `Claude.app` (cópia instantânea que não ocupa disco extra) com o ícone do Claude recolorido na sua cor como ícone personalizado do Finder. O Dock e o Cmd-Tab mostram esse ícone com a janela aberta, não só num atalho. Os arquivos assinados do app não são tocados, então o macOS segue aceitando a assinatura da Anthropic.
 - **Atualizações continuam funcionando.** A cada abertura o clone é comparado com `/Applications/Claude.app`; se o Claude atualizou, o clone é refeito e o ícone redesenhado.
 - **As contas não se misturam depois de uma atualização.** O Claude se reabre sozinho ao atualizar, sem a pasta de dados da conta. Um vigia pequeno (`cma guard`, iniciado no login) percebe e reabre a conta na pasta dela, então duas janelas nunca ficam na mesma conta.
 - **Uma conta = Desktop + Code.** `cma add work` também dá ao Claude Code uma pasta de config própria (`CLAUDE_CONFIG_DIR`), então `claude-work` tem login separado. Skills, agents, commands, hooks, plugins, `settings.json` e `CLAUDE.md` vêm do seu `~/.claude` por link: muda uma vez, toda conta vê. Credenciais, histórico e sessões nunca são compartilhados.
@@ -76,7 +76,7 @@ cma remove work              # tira do Dock, mantém os logins
 cma remove work --delete-data
 ```
 
-Tons, do escuro ao claro: graphite, charcoal, slate, steel, ash, silver, mist, white. Arraste `~/Applications/Claude Work.app` para o Dock.
+Cores: blue, cyan, green, yellow, graphite, slate, white. Arraste `~/Applications/Claude Work.app` para o Dock.
 
 ## Limites conhecidos
 
