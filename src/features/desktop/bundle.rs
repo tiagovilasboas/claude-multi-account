@@ -39,8 +39,13 @@ pub fn sync_clone(source: &Path, clone: &Path) -> Result<SyncOutcome> {
         return Ok(SyncOutcome::Created);
     }
     // A clone whose Info.plist cannot be read counts as stale and is rebuilt.
-    if read_version(clone).ok().as_ref() == Some(&wanted) {
-        return Ok(SyncOutcome::UpToDate);
+    // A clone that updated itself ahead of Claude.app is kept: replacing it would
+    // downgrade the account, and swap a bundle that may be running.
+    match read_version(clone) {
+        Ok(found) if found == wanted || found.is_newer_than(&wanted) => {
+            return Ok(SyncOutcome::UpToDate)
+        }
+        _ => {}
     }
     install(source, clone)?;
     Ok(SyncOutcome::Updated)
@@ -102,6 +107,24 @@ fn run_cp(flags: &[&str], source: &Path, dest: &Path) -> Result<()> {
 struct Version {
     short: Option<String>,
     build: Option<String>,
+}
+
+impl Version {
+    /// True only when both build numbers are dotted integers and this one is higher.
+    fn is_newer_than(&self, other: &Version) -> bool {
+        match (build_parts(&self.build), build_parts(&other.build)) {
+            (Some(mine), Some(theirs)) => mine > theirs,
+            _ => false,
+        }
+    }
+}
+
+fn build_parts(build: &Option<String>) -> Option<Vec<u64>> {
+    build
+        .as_deref()?
+        .split('.')
+        .map(|p| p.parse().ok())
+        .collect()
 }
 
 fn read_version(app: &Path) -> Result<Version> {
@@ -232,6 +255,31 @@ mod tests {
         sync_clone(&source, &clone).unwrap();
         fake_app(&source, "1.2.3", "457");
         assert_eq!(sync_clone(&source, &clone).unwrap(), SyncOutcome::Updated);
+    }
+
+    #[test]
+    fn clone_that_updated_itself_ahead_of_the_source_is_kept() {
+        let tmp = tempfile::tempdir().unwrap();
+        let source = fake_app(&tmp.path().join("Claude.app"), "18.35363.2", "18.35363.2");
+        let clone = tmp.path().join("Claude Work.app");
+        sync_clone(&source, &clone).unwrap();
+        fake_app(&clone, "18.57950.2", "18.57950.2");
+        assert_eq!(sync_clone(&source, &clone).unwrap(), SyncOutcome::UpToDate);
+        assert_eq!(
+            read_version(&clone).unwrap().build.as_deref(),
+            Some("18.57950.2")
+        );
+    }
+
+    #[test]
+    fn build_numbers_compare_as_numbers_not_text() {
+        let version = |build: &str| Version {
+            short: None,
+            build: Some(build.to_owned()),
+        };
+        assert!(version("18.100000.1").is_newer_than(&version("18.99999.9")));
+        assert!(!version("18.9.0").is_newer_than(&version("18.10.0")));
+        assert!(!version("abc").is_newer_than(&version("1")));
     }
 
     #[test]
